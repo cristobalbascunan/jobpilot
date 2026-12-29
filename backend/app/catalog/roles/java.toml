@@ -1,0 +1,13 @@
+name = "Java Developer"
+family = "software"
+titles = ["java", "spring", "java ... developer*", "back end*"]
+needs = ["Java", "Kotlin"]
+stack = ["java"]
+exclude = ["architect*", "arquitecto*"]
+exclude_sets = ["non_technical", "managers", "testing", "trainers"]
+searches = ["java"]
+skills = ["Java", "Spring", "Hibernate", "SQL", "REST APIs", "Microservices", "Docker", "Kafka", "JUnit", "AWS"]
+
+[related]
+titles = ["software engineer*", "software developer*", "desarrollador*", "programador*", "ingeniero de software"]
+needs_all = ["Java", "Spring"]

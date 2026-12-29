@@ -1,0 +1,10 @@
+name = "Marketing Specialist / Manager"
+family = "marketing"
+titles = ["marketing*", "seo*", "sem ... specialist*", "ppc*", "growth manager*", "growth specialist*", "growth marketer*",
+          "content manager*", "content strategist*", "content specialist*", "community manager*", "social media*",
+          "campaign manager*", "ads specialist*", "demand generation", "paid media*", "brand manager*",
+          "brand ... specialist*", "communications ... specialist*"]
+exclude = ["engineer*", "developer*", "assistant*", "salesforce", "data scientist*", "designer*", "sales"]
+searches = ["marketing", "seo"]
+skills = ["SEO", "SEM", "Google Ads", "Google Analytics", "Content Marketing", "Social Media", "Email Marketing",
+          "HubSpot", "Demand Generation", "Product Marketing", "Copywriting", "Events"]

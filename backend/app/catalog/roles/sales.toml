@@ -1,0 +1,10 @@
+name = "Sales / Account Executive"
+family = "sales"
+titles = ["account executive*", "account manager*", "sales*", "business development*", "account director*",
+          "comercial*", "ejecutiv* de cuentas", "ejecutiv* de ventas", "desarrollo de negocio", "gerente de ventas",
+          "partner sales*"]
+exclude = ["engineer*", "developer*", "salesforce", "counsel", "enablement", "operations", "marketing", "legal",
+           "recruit*"]
+searches = ["account executive", "sales development"]
+skills = ["CRM", "Salesforce CRM", "Prospecting", "Negotiation", "Account Management", "Pipeline Management",
+          "B2B Sales", "SaaS Sales", "Quota Attainment", "Partnerships"]

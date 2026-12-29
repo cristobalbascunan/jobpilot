@@ -1,0 +1,85 @@
+# Words shared by several roles. See docs/adding-a-role.md for how phrases are written.
+
+[exclude_sets]
+non_technical = [
+  "sales", "account", "marketing", "recruit*", "talent", "solution engineer", "solutions engineer", "customer",
+  "support", "designer", "counsel", "legal", "finance", "accountant", "comercial", "ventas",
+  "desarrollo de negocio", "business development",
+]
+managers = ["manager", "director*", "head of", "vp", "vice president", "gerente", "jefe", "jefa", "responsable"]
+testing = ["qa", "tester", "test automation", "testing"]
+sap = ["sap"]
+trainers = ["ai trainer", "annotation"]
+
+# A title that names one of these is only for roles that list it in `stack`.
+[stacks]
+python = ["python", "django", "fastapi"]
+java = ["java", "spring", "kotlin"]
+dotnet = [".net", "asp.net", "c#", "dotnet"]
+php = ["php", "laravel", "symfony"]
+cpp = ["c++"]
+go = ["golang"]
+ruby = ["ruby", "rails"]
+node = ["node.js", "nodejs"]
+frontend = ["front end", "angular"]
+mobile = ["android", "ios", "flutter"]
+salesforce = ["salesforce"]
+cobol = ["cobol"]
+sap = ["sap"]
+
+# `titles`: which postings of a large company are worth opening for this family.
+# `skills`: the skill groups that count when a job is scored. Others only count if they are in your profile.
+[families.software]
+name = "Software"
+titles = [
+  "*python*", "back end*", "full stack*", "*data*", "*datos*", "software*", "developer*", "desarrollador*",
+  "programador*", "*engineer*", "ingenier*", "ai", "ia", "ml", "llm*", "etl", "bi", "*analy*", "analista*",
+]
+skills = ["software", "cloud", "data", "ai"]
+
+[families.data]
+name = "Data"
+titles = [
+  "*python*", "back end*", "full stack*", "*data*", "*datos*", "software*", "developer*", "desarrollador*",
+  "programador*", "*engineer*", "ingenier*", "ai", "ia", "ml", "llm*", "etl", "bi", "*analy*", "analista*",
+]
+skills = ["software", "cloud", "data", "ai"]
+
+[families.product]
+name = "Product and projects"
+titles = ["product*", "project*", "proyecto*", "scrum*", "delivery", "program manager", "pmo", "agile*"]
+skills = ["product"]
+
+[families.design]
+name = "Design"
+titles = ["design*", "disen*", "ux*", "ui"]
+skills = ["design"]
+
+[families.marketing]
+name = "Marketing"
+titles = ["marketing*", "seo*", "sem", "ppc", "content*", "contenido*", "growth*", "brand*", "communit*",
+          "social media", "campaign*", "comunicacion*", "communications", "paid media", "ads"]
+skills = ["marketing"]
+
+[families.finance]
+name = "Finance"
+titles = ["financ*", "account*", "contab*", "controller*", "fp&a", "audit*", "tax*", "fiscal*", "tesorer*",
+          "treasury", "payable", "receivable", "facturacion", "administrativ*"]
+skills = ["finance"]
+
+[families.sales]
+name = "Sales"
+titles = ["sales*", "account executive*", "account manager*", "business development*", "ventas",
+          "comercial*", "desarrollo de negocio", "partner*"]
+skills = ["sales"]
+
+[families.customer]
+name = "Customer success and support"
+titles = ["customer*", "client*", "support*", "soporte*", "atencion al*", "service desk", "help desk"]
+skills = ["customer"]
+
+[families.people]
+name = "People and recruiting"
+titles = ["recruit*", "talent*", "hr", "human resources", "people*", "recursos humanos", "rrhh", "seleccion*",
+          "payroll", "nomina*", "sourcer"]
+skills = ["people"]

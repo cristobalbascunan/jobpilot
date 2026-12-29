@@ -1,0 +1,9 @@
+name = "Customer Success / Support"
+family = "customer"
+titles = ["customer success*", "customer support*", "customer service*", "customer experience*", "client success*",
+          "support specialist*", "support agent*", "technical support*", "atencion al cliente", "soporte tecnico",
+          "servicio al cliente", "service desk*", "help desk*", "onboarding specialist*", "agente de soporte*"]
+exclude = ["developer*", "sales*", "analyst*", "practicante*", "accounting"]
+searches = ["customer success", "customer support"]
+skills = ["Onboarding", "Retention", "Renewals", "Upselling", "Customer Support", "Technical Support", "Zendesk",
+          "Troubleshooting", "Ticketing", "CRM", "Customer Training"]

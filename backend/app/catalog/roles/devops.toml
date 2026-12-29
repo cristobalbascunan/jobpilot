@@ -1,0 +1,9 @@
+name = "DevOps / Cloud Engineer"
+family = "software"
+titles = ["devops*", "devsecops*", "site reliability*", "sre", "cloud engineer*", "platform engineer*",
+          "infrastructure engineer*", "ingenier* cloud", "ingenier* devops",
+          "administrador* de sistemas", "systems administrator*", "kubernetes engineer*"]
+exclude = ["data engineer*", "data platform*"]
+exclude_sets = ["non_technical", "managers", "testing"]
+searches = ["devops", "site reliability engineer"]
+skills = ["Linux", "Docker", "Kubernetes", "Terraform", "AWS", "Azure", "GCP", "CI/CD", "Ansible", "Prometheus"]

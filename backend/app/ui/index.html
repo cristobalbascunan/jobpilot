@@ -1,0 +1,798 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; connect-src 'self'">
+<title>JobPilot</title>
+<style>
+:root{color-scheme:light dark;--bg:#f6f7f9;--card:#fff;--text:#1b1f24;--muted:#5c6470;--line:#e3e6ea;--accent:#2f5bea;--on:#fff;--soft:#e9eefd;--good:#157f3c;--warn:#8a5d00;--bad:#b42318;--shadow:0 1px 2px rgba(20,25,35,.05);--lift:0 8px 28px rgba(20,25,35,.18)}
+@media(prefers-color-scheme:dark){:root{--bg:#111316;--card:#1a1d22;--text:#e8eaed;--muted:#9aa2ad;--line:#2c3037;--accent:#7c9cff;--on:#0d1226;--soft:#222a42;--good:#4ecb7a;--warn:#e3b341;--bad:#ff7b72;--shadow:none;--lift:0 8px 28px rgba(0,0,0,.5)}}
+*{box-sizing:border-box}
+body{margin:0;font:14px/1.5 "Segoe UI",system-ui,sans-serif;background:var(--bg);color:var(--text);height:100vh;overflow:hidden;display:flex;flex-direction:column}
+h2{font-size:18px;margin:26px 0 10px}h2:first-child{margin-top:0}h3{font-size:14px}
+a{color:var(--accent)}
+header{display:flex;align-items:center;gap:8px;padding:8px 16px;background:var(--card);border-bottom:1px solid var(--line)}
+header b{margin-right:8px;font-size:16px}
+header .status{margin-left:auto;color:var(--muted);font-size:12px;text-align:right;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+header>button,nav button{white-space:nowrap;flex:none}
+nav{display:flex;gap:2px;flex:none}
+nav button{border-color:transparent;padding:5px 10px}
+nav button.on{background:var(--soft);color:var(--accent);font-weight:600}
+.badge{display:inline-block;min-width:18px;margin-left:6px;padding:0 5px;border-radius:9px;background:var(--bad);color:var(--card);font-size:11px;font-weight:600;line-height:18px;text-align:center}
+#progress{height:3px;background:var(--line);overflow:hidden}
+#progress i{display:block;height:100%;background:var(--accent);transition:width .6s ease}
+button{font:inherit;color:var(--text);background:var(--card);border:1px solid var(--line);border-radius:7px;padding:6px 13px;cursor:pointer;transition:background .12s,border-color .12s,transform .08s}
+button:hover{border-color:var(--accent)}
+button:active{transform:scale(.97)}
+button:disabled{opacity:.55;cursor:default;border-color:var(--line)}
+button.primary{background:var(--accent);border-color:var(--accent);color:var(--on)}
+button.primary:hover{filter:brightness(1.08)}
+button.plain{border-color:transparent;background:none;color:var(--accent);padding:2px 6px}
+button[aria-busy]{cursor:progress;position:relative}
+button[aria-busy]:not(nav *){color:transparent;transition:color 0s .15s}
+button[aria-busy]:not(nav *)::after{content:"";position:absolute;inset:0;margin:auto;width:14px;height:14px;border:2px solid var(--text);border-right-color:transparent;border-radius:50%;opacity:0;animation:turn .7s linear infinite,appear 0s .15s forwards}
+button.primary[aria-busy]::after{border-color:var(--on);border-right-color:transparent}
+a.button{display:inline-block;text-decoration:none;background:var(--accent);color:var(--on);border-radius:7px;padding:7px 14px}
+a.button.quiet{background:var(--card);color:var(--text);border:1px solid var(--line);padding:6px 13px}
+a.button:hover{filter:brightness(1.08)}
+input,select,textarea{font:inherit;color:var(--text);background:var(--card);border:1px solid var(--line);border-radius:7px;padding:6px 9px}
+input[type=checkbox]{accent-color:var(--accent)}
+:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+kbd{font:11px "Segoe UI",sans-serif;border:1px solid currentColor;border-radius:4px;padding:0 5px;margin-left:7px;opacity:.6}
+main{flex:1;min-height:0;display:flex}
+.view{flex:1;min-width:0;display:flex}
+.list{width:clamp(330px,35vw,440px);flex:none;display:flex;flex-direction:column;border-right:1px solid var(--line)}
+.filters{display:flex;flex-wrap:wrap;gap:8px;padding:12px 12px 8px;align-items:center}
+.filters input[type=search]{flex:1 1 100%}
+.filters select{flex:1 1 40%;min-width:0}
+.chip{position:relative;display:inline-flex;align-items:center;border:1px solid var(--line);border-radius:99px;padding:2px 11px;font-size:12px;color:var(--muted);background:var(--card);cursor:pointer;user-select:none}
+.chip:hover{border-color:var(--accent)}
+.chip input{position:absolute;opacity:0;pointer-events:none}
+.chip:has(:checked){background:var(--soft);border-color:var(--accent);color:var(--accent);font-weight:600}
+.chip:has(:focus-visible){outline:2px solid var(--accent);outline-offset:1px}
+.count{display:flex;align-items:center;justify-content:space-between;min-height:30px;padding:0 12px;font-size:12px;color:var(--muted);border-bottom:1px solid var(--line)}
+.rows{overflow:auto;flex:1;transition:opacity .15s}
+.rows[aria-busy]{opacity:.45}
+.row{display:flex;gap:12px;padding:11px 12px;border-bottom:1px solid var(--line);cursor:pointer;content-visibility:auto;contain-intrinsic-size:auto 82px}
+.row:hover{background:var(--card)}
+.row.on{background:var(--soft);box-shadow:inset 3px 0 var(--accent)}
+.row:focus-visible{outline-offset:-2px}
+.row>div:last-child{min-width:0}
+.row .name{font-weight:600}
+.score{width:46px;flex:none;text-align:center;font-weight:700;font-size:18px;line-height:1.3}
+.score small{display:block;font-size:10px;font-weight:400;color:var(--muted);overflow:hidden;text-overflow:ellipsis}
+.muted{color:var(--muted);font-size:12px}
+.detail{flex:1;min-width:0;display:flex;flex-direction:column}
+.body{position:relative;flex:1;overflow:auto;padding:22px 28px;animation:show .16s ease-out}
+.body>*{max-width:900px}
+.actions{display:flex;flex-wrap:wrap;gap:10px;align-items:center;padding:10px 28px;background:var(--card);border-top:1px solid var(--line)}
+.actions.top{border-top:0;border-bottom:1px solid var(--line)}
+.end{margin-left:auto}
+.detail h1{font-size:21px;line-height:1.3;margin:0}
+.phases{display:flex;gap:4px;margin:4px 0 12px}
+.phases button{flex:1;border:0;border-top:4px solid var(--line);border-radius:0;padding:6px 4px;text-align:left;font-size:12px;color:var(--muted);background:none}
+.phases button:hover:not(:disabled){color:var(--accent)}
+.phases button:disabled{opacity:1}
+.phases .past{border-color:var(--good);color:var(--text)}
+.phases .now{border-color:var(--accent);color:var(--text);font-weight:600}
+.timeline{list-style:none;margin:8px 0 0;padding:0}
+.timeline li{display:flex;gap:10px;padding:6px 0;border-top:1px solid var(--line)}
+.timeline time{flex:none;width:80px;color:var(--muted);font-size:12px}
+.timeline button{margin-left:auto;font-size:11px;padding:1px 7px}
+.wizard ol{display:flex;gap:6px;list-style:none;margin:0 0 20px;padding:0}
+.wizard ol li{flex:1;border-top:4px solid var(--line);padding-top:6px;font-size:12px;color:var(--muted)}
+.wizard ol li.past{border-color:var(--good)}.wizard ol li.now{border-color:var(--accent);color:var(--text);font-weight:600}
+.wizard .foot{position:sticky;bottom:-22px;display:flex;gap:12px;align-items:center;margin:0;padding:14px 0 22px;background:var(--bg)}
+.problem{color:var(--bad)}
+.tip{border-left:3px solid var(--accent);padding:4px 12px;margin:0 0 16px;color:var(--muted)}
+#tour{position:fixed;inset:0;z-index:8}
+#tour .hole{position:fixed;border-radius:8px;box-shadow:0 0 0 9999px rgba(0,0,0,.55);outline:2px solid var(--accent)}
+#tour .note{position:fixed;width:360px;max-width:92vw;background:var(--card);border-radius:12px;box-shadow:var(--lift);padding:16px 18px;animation:show .16s ease-out}
+#tour h2{margin:0 0 6px;font-size:16px}
+.tag{display:inline-block;border:1px solid var(--line);border-radius:99px;padding:1px 10px;font-size:12px;margin:0 4px 4px 0}
+.row .tag{margin:0 0 0 6px;font-weight:400}
+.good{color:var(--good);border-color:var(--good)}.warn{color:var(--warn);border-color:var(--warn)}.bad{color:var(--bad);border-color:var(--bad)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;box-shadow:var(--shadow);padding:14px 16px;margin:12px 0}
+.card h3{margin:0 0 8px;font-size:13px}
+.card ul:not(.timeline){margin:0;padding-left:18px}
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:0 12px}.two .card{margin-top:0}
+.fit{display:grid;grid-template-columns:auto 1fr;gap:20px;align-items:center}
+.ring{width:84px;height:84px;border-radius:50%;display:grid;place-content:center;text-align:center;font-size:24px;font-weight:700;line-height:1.1;background:radial-gradient(closest-side,var(--card) 82%,transparent 84%),conic-gradient(var(--accent) calc(var(--v)*1%),var(--line) 0)}
+.ring small{font-size:10px;font-weight:400;color:var(--muted)}
+.bar{display:grid;grid-template-columns:110px 1fr 56px;gap:8px;align-items:center;font-size:12px}
+.bar i{height:6px;border-radius:3px;background:var(--line);overflow:hidden}
+.bar i span{display:block;height:100%;background:var(--accent)}
+pre{white-space:pre-wrap;overflow-wrap:anywhere;font:inherit;margin:0}
+.page{position:relative;flex:1;min-width:0;overflow:auto;padding:22px 28px;animation:show .16s ease-out}
+.narrow{max-width:900px}
+.board{display:flex;gap:12px;align-items:stretch}
+.column{flex:1 1 0;min-width:126px;padding:8px;border-radius:10px;background:color-mix(in srgb,var(--line) 45%,transparent)}
+.column h3{display:flex;justify-content:space-between;margin:0 2px 8px;font-size:13px}
+.column h3 span{color:var(--muted);font-weight:400}
+.column .card{cursor:pointer;margin:0 0 8px;padding:10px 12px;transition:border-color .12s}.column .card:hover{border-color:var(--accent)}
+form.paste{display:grid;gap:12px;max-width:720px}
+form.paste label{display:grid;gap:4px}
+table{border-collapse:collapse;width:100%;max-width:900px}
+td,th{text-align:left;padding:8px 10px;border-bottom:1px solid var(--line)}
+th{font-size:12px;color:var(--muted);font-weight:600}
+td.bad{border-color:var(--line)}
+.segments{display:inline-flex;border:1px solid var(--line);border-radius:7px;overflow:hidden}
+.segments label{position:relative;padding:4px 10px;font-size:12px;cursor:pointer;color:var(--muted);background:var(--card);white-space:nowrap}
+.segments label+label{border-left:1px solid var(--line)}
+.segments label:hover{color:var(--accent)}
+.segments input{position:absolute;opacity:0;pointer-events:none}
+.segments label:has(:checked){background:var(--soft);color:var(--accent);font-weight:600}
+.segments label:has(:focus-visible){outline:2px solid var(--accent);outline-offset:-2px}
+#say{position:fixed;bottom:74px;left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:14px;background:var(--text);color:var(--bg);padding:9px 18px;border-radius:9px;box-shadow:var(--lift);max-width:80vw;white-space:pre-wrap;z-index:9;animation:show .16s ease-out}
+#say:empty{display:none}
+#say.bad{background:var(--bad);color:var(--card)}
+#say button{padding:2px 10px;flex:none}
+dialog{border:0;border-radius:12px;box-shadow:var(--lift);background:var(--card);color:var(--text);padding:20px 22px;max-width:420px;animation:show .16s ease-out}
+dialog::backdrop{background:rgba(0,0,0,.4)}
+dialog p{margin:0 0 18px}
+dialog form{display:flex;gap:10px;justify-content:flex-end}
+.new{background:var(--accent);color:var(--on);border-radius:4px;font-size:10px;font-weight:600;padding:0 5px;margin-left:6px}
+textarea{width:100%;resize:vertical}
+.settings{display:grid;gap:12px;max-width:640px;margin-bottom:12px}
+.settings label{display:grid;gap:4px}
+.empty{flex:1;padding:48px 30px;color:var(--muted);text-align:center}
+.empty h3{color:var(--text);font-size:15px;margin:0 0 4px}
+.setup{max-width:900px;margin:0 auto}
+fieldset{border:1px solid var(--line);border-radius:10px;background:var(--card);margin:0;padding:16px 18px;min-width:0}
+.checks{display:flex;flex-wrap:wrap;gap:8px}
+.roles{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:4px 18px}
+.inline{display:flex;flex-wrap:wrap;gap:12px;align-items:end}
+.inline label{display:grid;gap:4px}
+input.years{width:80px}
+details{margin:12px 0}summary{cursor:pointer;color:var(--accent)}
+.sk{display:block;height:12px;margin:9px 0;border-radius:5px;background:var(--line);animation:pulse 1.3s ease-in-out infinite}
+.sk.big{height:22px}
+.unseen{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
+@keyframes pulse{50%{opacity:.45}}
+@keyframes turn{to{transform:rotate(1turn)}}
+@keyframes appear{to{opacity:1}}
+@keyframes show{from{opacity:0}}
+@media(max-width:1000px){header{gap:4px;padding:8px 10px}nav button{padding:5px 7px}header .status{display:none}.body,.page{padding:18px}.actions{padding:10px 18px}}
+@media(prefers-reduced-motion:reduce){*{animation-duration:.01ms!important;transition:none!important}.sk{animation:none}}
+</style>
+</head>
+<body>
+<header>
+  <b>JobPilot</b>
+  <nav id="nav"></nav>
+  <span class="status" id="status"></span>
+  <button id="help" hidden>How it works</button>
+  <button class="primary" id="refresh" hidden>Search now</button>
+</header>
+<div id="progress" role="progressbar" aria-label="Search" hidden><i></i></div>
+<main id="main"></main>
+<div id="say" role="status"></div>
+<script>
+"use strict";
+const TOKEN = "__TOKEN__";
+const PHASES = {INTERESTED: "Interested", PREPARING: "Preparing", APPLIED: "Applied", INTERVIEW: "Interviews", OFFER: "Offer"};
+const ENDINGS = {ACCEPTED: "I accepted the offer", REJECTED: "They said no", NO_ANSWER: "They never answered", WITHDRAWN: "I decided not to go on"};
+const PHASE_HELP = {INTERESTED: "Read the ad again and decide whether it is worth applying.", PREPARING: "Choose the CV and prepare the letter. Then apply on the company's page: JobPilot never does it for you.",
+  APPLIED: "Wait for news. If the date passes without any, write to them.", INTERVIEW: "Add each call, test or interview as a next step, and a note after each one.", OFFER: "Note the conditions and the date they need an answer by."};
+const STEPS = ["Send the application", "Ask for news", "First call with HR", "Technical interview", "Technical test", "Interview with the team", "Final interview", "Answer the offer"];
+const $ = id => document.getElementById(id);
+// All text from job ads goes in through text nodes, never as HTML.
+function el(tag, attrs = {}, ...children) {
+  const node = document.createElement(tag);
+  for (const [key, value] of Object.entries(attrs)) {
+    if (key.startsWith("on")) node[key] = value;
+    else if (value !== false && value != null) node.setAttribute(key, value === true ? "" : value);
+  }
+  node.append(...children.flat(Infinity).filter(c => c != null && c !== false));
+  return node;
+}
+async function api(path, method = "GET", body) {
+  const response = await fetch(path, {method, headers: {"X-JobPilot-Token": TOKEN, "Content-Type": "application/json"}, body: body && JSON.stringify(body)})
+    .catch(() => { throw new Error("JobPilot stopped responding. Close it and open it again."); });
+  if (!response.ok) {
+    const detail = (await response.json().catch(() => ({}))).detail;
+    throw new Error(Array.isArray(detail) ? detail.map(d => d.loc.at(-1) + ": " + d.msg).join("\n") : detail || response.statusText);
+  }
+  return response.status === 204 ? null : response.json();
+}
+let sayTimer;
+const hush = () => { clearTimeout(sayTimer); $("say").replaceChildren(); };
+// A short message. `action` adds a button, as ["Undo", work]; `stay` keeps it until the next message.
+function say(text, {action, bad, stay} = {}) {
+  hush(); $("say").className = bad ? "bad" : "";
+  $("say").append(el("span", {}, text), ...(action ? [el("button", {onclick: guard(async () => { hush(); await action[1](); })}, action[0])] : []));
+  if (!stay) sayTimer = setTimeout(hush, action || bad ? 9000 : 4000);
+}
+// Runs a click or submit handler. Its button shows that it is working and cannot be pressed twice; an error is shown, not lost.
+const guard = work => async event => {
+  const button = event?.submitter || (event?.currentTarget?.tagName === "BUTTON" ? event.currentTarget : null);
+  if (button?.hasAttribute("aria-busy")) return event.preventDefault();
+  button?.setAttribute("aria-busy", "true");
+  try { await work(event); } catch (error) { say(error.message, {bad: true}); } finally { button?.removeAttribute("aria-busy"); }
+};
+const ask = (question, yes) => new Promise(done => {
+  const box = el("dialog", {onclose: () => { box.remove(); done(box.returnValue === "yes"); }}, el("p", {}, question),
+    el("form", {method: "dialog"}, el("button", {value: "no"}, "Cancel"), el("button", {value: "yes", class: "primary"}, yes)));
+  document.body.append(box); box.showModal();
+});
+// Forms with changes that are not saved yet. Leaving the page asks first.
+const unsaved = new Set();
+const watch = form => { form.oninput = () => unsaved.add(form); return form; };
+const mayLeave = async () => { if (unsaved.size && !(await ask("You have changes that are not saved.", "Leave without saving"))) return false; unsaved.clear(); return true; };
+
+// --- while something loads: grey shapes with the outline of what is coming
+const sk = (width, big) => el("span", {class: "sk" + (big ? " big" : ""), style: `width:${width}%`});
+const many = (n, make) => Array.from({length: n}, (_, i) => make(i));
+const waiting = (...children) => [el("span", {class: "unseen", role: "status"}, "Loading"), ...children];
+const cardSkeleton = lines => el("div", {class: "card"}, sk(25), many(lines, i => sk(90 - i * 13 % 40)));
+const rowSkeletons = n => many(n, i => el("div", {class: "row"}, el("div", {class: "score"}, sk(80, true)), el("div", {style: "flex:1"}, sk(75 - i * 17 % 35), sk(50), sk(60))));
+const detailSkeleton = job => el("div", {class: "body"}, waiting(job?.title ? el("h1", {}, job.title) : sk(45, true), job?.company ? el("div", {class: "muted"}, job.company) : sk(25), sk(60), cardSkeleton(5), cardSkeleton(3), cardSkeleton(6)));
+const tableSkeleton = n => el("div", {class: "narrow"}, many(n, i => sk(95 - i * 11 % 30)));
+const SKELETONS = {
+  "Matches": () => [el("div", {class: "list"}, el("div", {class: "filters"}, sk(100, true), sk(70)), el("div", {class: "rows"}, rowSkeletons(8))), el("div", {class: "detail"}, detailSkeleton())],
+  "Applications": () => [el("div", {class: "page"}, waiting(sk(18, true), tableSkeleton(3), sk(12, true), el("div", {class: "board"}, many(6, i => el("div", {class: "column"}, sk(60), i < 4 && cardSkeleton(2))))))],
+  "Companies": () => [el("div", {class: "page"}, waiting(sk(18, true), sk(40), sk(25, true), tableSkeleton(12)))],
+  "Settings": () => [el("div", {class: "page"}, waiting(many(3, () => [sk(18, true), cardSkeleton(2)])))],
+};
+SKELETONS["All jobs"] = SKELETONS.Matches; SKELETONS.Profile = SKELETONS.Setup = SKELETONS.Settings;
+const problem = (error, retry) => el("div", {class: "empty", role: "alert"}, el("h3", {}, "This could not be loaded"), el("p", {}, error.message), el("button", {onclick: guard(retry)}, "Try again"));
+const LATE = 120;  // most things load faster than this, and then a skeleton would only flicker
+
+const day = value => new Date(value).toLocaleDateString();
+const ago = value => { const minutes = (new Date(value) - Date.now()) / 6e4, say = new Intl.RelativeTimeFormat("en", {numeric: "auto"});
+  return Math.abs(minutes) < 60 ? say.format(Math.round(minutes), "minute") : Math.abs(minutes) < 1440 ? say.format(Math.round(minutes / 60), "hour") : say.format(Math.round(minutes / 1440), "day"); };
+const nice = s => s.charAt(0) + s.slice(1).toLowerCase().replaceAll("_", " ");
+const salary = j => !j.salary_disclosed ? "Salary not stated" :
+  `${j.currency || ""} ${[...new Set([j.salary_min, j.salary_max].filter(Boolean).map(n => Math.round(n/1000) + "k"))].join("–")}`;
+const link = url => /^https?:\/\//i.test(url) ? el("a", {class: "button", href: url, target: "_blank", rel: "noreferrer"}, "Open the job ad") : null;
+
+const MODES = {FULLY_REMOTE: "Fully remote", HYBRID: "Hybrid", ONSITE: "On site"};
+const CONTRACTS = {PERMANENT: "Permanent", FIXED_TERM: "Fixed term", CONTRACTOR: "Freelance / contractor"};
+const LEVELS = {PROFESSIONAL: "Used at work", PERSONAL: "Own projects", STUDIED: "Studied", UNVERIFIED: "Not used"};
+const BOARDS = {HIMALAYAS: ["Himalayas", "https://himalayas.app"], JOBICY: ["Jobicy", "https://jobicy.com"], INFOJOBS: ["InfoJobs", "https://www.infojobs.net"]};
+const words = text => [...new Set(text.split(",").map(w => w.trim()).filter(Boolean))];
+
+let view = "Matches", selected = null, setUp = true, moveTo = null;
+let followUps = 0, searching = false;
+const PAGES = {"Matches": listView, "All jobs": listView, "Applications": applicationsView, "Add a job": addView, "Companies": companiesView, "Profile": profileView, "Settings": settingsView};
+const CLEAR = {hidden: false, tracked: false, fresh: false, q: "", min: "60", profile: "", spain: false, remote: false, rejected: false};
+const filters = {...CLEAR};
+
+async function goTo(name, id = null) { if (!(await mayLeave())) return; hush(); view = name; selected = id; await render(); }
+function drawNav() {
+  $("refresh").hidden = $("help").hidden = !setUp;
+  if (!setUp) return $("nav").replaceChildren();
+  if (!$("nav").children.length) $("nav").append(...Object.keys(PAGES).map(name => el("button", {"data-page": name, onclick: guard(() => goTo(name))}, name)));
+  for (const tab of $("nav").children) { const on = tab.dataset.page === view; tab.className = on ? "on" : ""; if (on) tab.setAttribute("aria-current", "page"); else tab.removeAttribute("aria-current"); }
+  const tab = $("nav").querySelector('[data-page="Applications"]');
+  tab.querySelector(".badge")?.remove();
+  if (followUps) tab.append(el("span", {class: "badge", title: `${followUps} next step${followUps > 1 ? "s are" : " is"} due`}, followUps));
+}
+// Each page is built in its own box, so one that finishes late can never replace a newer one.
+let box;
+async function render() {
+  drawNav();
+  const mine = box = el("div", {class: "view"}), name = setUp ? view : "Setup";
+  const place = () => { if (box === mine && !mine.isConnected) $("main").replaceChildren(mine); };
+  mine.append(...(SKELETONS[name]?.() || []));
+  const late = setTimeout(place, LATE);
+  try { await (setUp ? PAGES[view] : setupView)(mine); } catch (error) { mine.replaceChildren(problem(error, render)); }
+  clearTimeout(late); place();
+}
+
+async function listView(slot) {
+  const matches = view === "Matches";
+  const profiles = matches ? await api("/api/v1/profiles") : [];
+  const rows = el("div", {class: "rows", role: "listbox", "aria-label": view}), detail = el("div", {class: "detail"}), count = el("div", {class: "count"});
+  let data = [], items = [], tracked = new Map(), turn = 0, timer;
+  // Filters on what is already here are instant; the others ask the database again.
+  const set = (key, value, here) => { filters[key] = value; if (matches && here) { draw(); settle(); } else guard(async () => { await load(); settle(); })(); };
+  const chip = (key, text, here = true) => el("label", {class: "chip"}, el("input", {type: "checkbox", checked: filters[key], onchange: e => set(key, e.target.checked, here)}), text);
+  const search = el("input", {type: "search", id: "search", placeholder: "Search title or company", "aria-label": "Search title or company", title: "Press / to search", value: filters.q,
+    oninput: e => { clearTimeout(timer); timer = setTimeout(() => set("q", e.target.value, true), 150); }});
+  const controls = matches ? [
+    el("select", {"aria-label": "Role", onchange: e => set("profile", e.target.value)}, el("option", {value: ""}, "All my roles"),
+      profiles.map(p => el("option", {value: p.id, selected: String(p.id) === filters.profile}, p.name))),
+    el("select", {"aria-label": "Score", onchange: e => set("min", e.target.value)}, [["0","Any score"],["60","Score 60+"],["75","Score 75+"],["85","Score 85+"]].map(
+      ([v, t]) => el("option", {value: v, selected: v === filters.min}, t))),
+    chip("spain", "Spain confirmed"), chip("remote", "Fully remote"), chip("fresh", "New (3 days)"), chip("rejected", "Ruled out", false), chip("tracked", "Followed")] : [chip("hidden", "Archived", false)];
+
+  const isNew = job => Date.now() - new Date(job.first_seen_at) < 3 * 864e5;
+  async function load() {
+    const mine = ++turn, late = setTimeout(() => rows.setAttribute("aria-busy", "true"), LATE);
+    try {
+      const [apps, found] = await Promise.all([api("/api/v1/applications"), api(matches
+        ? `/api/v1/matches?limit=2000&min_score=${filters.min}&include_rejected=${filters.rejected}` + (filters.profile ? `&profile_id=${filters.profile}` : "")
+        : `/api/v1/jobs?limit=200&dismissed=${filters.hidden}` + (filters.q ? "&q=" + encodeURIComponent(filters.q) : ""))]);
+      if (mine !== turn) return;
+      tracked = new Map(apps.map(a => [a.job_id, PHASES[a.status] || "Closed"]));
+      const best = new Map();  // one row per job, with its best profile
+      for (const item of matches ? found : found.items.map(job => ({job}))) if (!best.has(item.job.id)) best.set(item.job.id, item);
+      data = [...best.values()];
+      draw();
+    } finally { clearTimeout(late); if (mine === turn) rows.removeAttribute("aria-busy"); }
+  }
+  function draw() {
+    const text = filters.q.toLowerCase();
+    items = matches ? data.filter(({job}) => (filters.tracked || !tracked.has(job.id)) && (!text || `${job.title} ${job.company}`.toLowerCase().includes(text)) &&
+      (!filters.spain || job.spain_eligibility === "CONFIRMED") && (!filters.remote || job.remote_type === "FULLY_REMOTE") && (!filters.fresh || isNew(job))) : data;
+    rows.replaceChildren(...items.map(item => { const {job, match} = item, on = job.id === selected;
+      return el("div", {class: "row" + (on ? " on" : ""), role: "option", "aria-selected": String(on), tabindex: on ? 0 : -1, "data-id": job.id, onclick: () => open(item)},
+        match && el("div", {class: "score " + (match.outcome === "REJECT" ? "bad" : match.score >= 85 ? "good" : "")}, Math.round(match.score), el("small", {}, match.profile_name.split(" ")[0])),
+        el("div", {}, el("div", {}, el("span", {class: "name"}, job.title), isNew(job) && el("span", {class: "new"}, "NEW"), tracked.has(job.id) && el("span", {class: "tag"}, tracked.get(job.id))),
+          el("div", {class: "muted"}, `${job.company} · ${job.location.slice(0, 60) || "location not stated"}`),
+          el("div", {class: "muted"}, `${job.remote_type === "UNKNOWN" ? "Remote not stated" : nice(job.remote_type)} · ${salary(job)}`))); }));
+    const filtered = Object.keys(CLEAR).some(key => filters[key] !== CLEAR[key]);
+    const clear = () => el("button", {class: "plain", onclick: () => { Object.assign(filters, CLEAR); render(); }}, "Clear filters");
+    count.replaceChildren(el("span", {role: "status"}, `${items.length}${!matches && items.length === 200 ? " most recent" : ""} job${items.length === 1 ? "" : "s"}`), filtered ? clear() : "");
+    if (items.length) return;
+    if (searching && !filtered) rows.append(el("div", {class: "empty"}, el("h3", {}, "Searching for jobs"), "The first search takes a few minutes. Jobs appear here when it ends."), ...rowSkeletons(4));
+    else rows.append(el("div", {class: "empty"}, el("h3", {}, filtered ? "No jobs with these filters" : matches ? "Nothing left to review" : "No jobs yet"),
+      filtered ? clear() : matches ? "Choose a lower score, or search again later." : "Press Search now to look for some."));
+  }
+  function open(item, focus) {
+    selected = item?.job.id ?? null;
+    for (const row of rows.querySelectorAll(".row[data-id]")) { const on = row.dataset.id === String(selected);
+      row.classList.toggle("on", on); row.setAttribute("aria-selected", String(on)); row.tabIndex = on ? 0 : -1;
+      if (on) { row.scrollIntoView({block: "nearest"}); if (focus) row.focus({preventScroll: true}); } }
+    if (item) return jobDetail(detail, item.job.id, {known: item.job, leave, changed});
+    detail.turn = (detail.turn || 0) + 1; detail.job = null; detail.inert = false;
+    detail.replaceChildren(el("div", {class: "empty"}, items.length ? "Choose a job to see why it matches." : ""));
+  }
+  // Keep the open job if it is still in the list, or open the first one.
+  const settle = () => { const item = items.find(i => i.job.id === selected); if (!item) open(items[0]); };
+  // A decision takes the job out of the list at once and opens the next, so the list can be reviewed in one go.
+  function leave(id, kind) {
+    if (kind !== "archive" && !(matches && !filters.tracked)) return false;
+    const place = items.findIndex(i => i.job.id === id), top = rows.scrollTop;
+    data = data.filter(i => i.job.id !== id); draw(); rows.scrollTop = top;
+    if (selected === id) open(items[Math.min(Math.max(place, 0), items.length - 1)]);
+    return true;
+  }
+  async function changed(id) { const top = rows.scrollTop; selected = id; await load(); rows.scrollTop = top; open(items.find(i => i.job.id === id) || items[0]); }
+  moveTo = step => { const at = items.findIndex(i => i.job.id === selected), next = items[Math.min(Math.max(at + step, 0), items.length - 1)]; if (next && next.job.id !== selected) open(next, true); };
+
+  await load();
+  slot.replaceChildren(el("div", {class: "list"}, el("div", {class: "filters"}, search, controls), count, rows), detail);
+  open(items.find(i => i.job.id === selected) || (selected ? {job: {id: selected}} : items[0]));
+}
+
+// One job: what it is, how its application is going, why it fits.
+// `host` is the page around it: `changed(id)` draws it again after a decision, `leave(id, kind)` takes the job away before the answer comes.
+async function jobDetail(slot, id, host) {
+  const turn = slot.turn = (slot.turn || 0) + 1, same = slot.job === id;
+  let late, job, apps;
+  if (!same) { slot.inert = true; late = setTimeout(() => slot.replaceChildren(detailSkeleton(host.known)), LATE); }
+  try { [job, apps] = await Promise.all([api("/api/v1/jobs/" + id), api("/api/v1/applications")]); }
+  catch (error) {
+    if (turn === slot.turn) { clearTimeout(late); slot.job = null; slot.inert = false; slot.replaceChildren(problem(error, () => jobDetail(slot, id, host))); }
+    return;
+  } finally { clearTimeout(late); }
+  if (turn !== slot.turn) return;
+  const mine = apps.find(a => a.job_id === job.id), best = job.matches[0], again = () => jobDetail(slot, id, host);
+  const decide = (kind, text, work, revert) => guard(async () => {
+    const left = host.leave?.(id, kind);
+    let result;
+    try { result = await work(); } catch (error) { await host.changed(id); throw error; }
+    if (!left) await host.changed(id);
+    poll(); say(text, {action: ["Undo", async () => { await revert(result); await host.changed(id); poll(); }]});
+  });
+  const follow = (status, text) => decide("follow", text, () => api("/api/v1/applications", "POST", {job_id: id, status}), app => api("/api/v1/applications/" + app.id, "DELETE"));
+  const archive = value => decide("archive", value ? "Archived. You will find it in All jobs, with Archived on." : "Back in the search.",
+    () => api("/api/v1/jobs/" + id, "PATCH", {dismissed: value}), () => api("/api/v1/jobs/" + id, "PATCH", {dismissed: !value}));
+  const tools = same ? slot.tools : el("div", {}), top = same ? slot.querySelector(".body")?.scrollTop : 0;  // an open letter stays open
+  const tool = open => guard(async () => { const late = setTimeout(() => tools.replaceChildren(cardSkeleton(4)), LATE); try { await open(job, tools); } catch (error) { tools.replaceChildren(); throw error; } finally { clearTimeout(late); } });
+  const list = (title, items) => items.length ? el("div", {class: "card"}, el("h3", {}, title), el("ul", {}, items.map(i => el("li", {}, i)))) : null;
+  const body = el("div", {class: "body"},
+    el("h1", {}, job.title), el("div", {class: "muted"}, `${job.company} · ${job.location || "location not stated"} · found ${ago(job.first_seen_at)}`, BOARDS[job.source] && [" · from ", el("a", {href: BOARDS[job.source][1], target: "_blank", rel: "noreferrer"}, BOARDS[job.source][0])]),
+    el("p", {}, el("span", {class: "tag " + (job.remote_type === "FULLY_REMOTE" ? "good" : "warn")}, "Remote: " + nice(job.remote_type)),
+      el("span", {class: "tag " + (job.spain_eligibility === "CONFIRMED" ? "good" : "warn")}, "Spain: " + nice(job.spain_eligibility)),
+      el("span", {class: "tag"}, "Contract: " + nice(job.employment_type)), el("span", {class: "tag"}, salary(job)), job.status === "CLOSED" && el("span", {class: "tag bad"}, "The ad is no longer online")),
+    el("p", {}, link(job.url), " ", el("button", {onclick: tool(letterTool)}, "Cover letter"), " ", el("button", {onclick: tool(cvTool)}, "Which CV?")),
+    tools, mine && followUp(mine, again, host.changed),
+    best ? el("div", {},
+      el("div", {class: "card fit"}, el("div", {class: "ring", style: `--v:${best.score}`}, Math.round(best.score), el("small", {}, "of 100")),
+        el("div", {}, el("h3", {}, `${best.explanation.label} · ${best.profile_name}`),
+          Object.entries(best.breakdown).map(([name, part]) => el("div", {class: "bar"}, nice(name.toUpperCase()), el("i", {}, el("span", {style: `width:${part.value * 100}%`})), `${part.points}/${part.weight}`)),
+          el("div", {class: "muted", title: "Lower when the ad leaves things out, such as the salary or the way of working"}, `Confidence ${Math.round(best.confidence * 100)}%`))),
+      list("Ruled out because", best.explanation.rejections), list("Check before applying", best.explanation.flags),
+      el("div", {class: "two"}, list("Strengths", best.explanation.strengths), list("Gaps", best.explanation.gaps))) : el("div", {class: "card"}, "It does not look like one of your roles, so it has no score."),
+    job.skills.length > 0 && el("div", {class: "card"}, el("h3", {}, "Skills in the ad"), job.skills.map(s => el("span", {class: "tag"}, s.skill + (s.required ? "" : " (nice to have)")))),
+    el("div", {class: "card"}, el("h3", {}, "Job description"), el("pre", {}, job.description)));
+  const key = letter => el("kbd", {"aria-hidden": "true"}, letter);
+  const actions = mine ? null : job.dismissed ? el("div", {class: "actions"}, el("span", {class: "muted"}, "Archived"), el("button", {class: "primary end", onclick: archive(false)}, "Put back in the search"))
+    : el("div", {class: "actions"}, el("button", {"data-key": "a", "aria-keyshortcuts": "A", onclick: archive(true)}, "Archive", key("A")), el("span", {class: "end"}),
+      el("button", {"data-key": "p", "aria-keyshortcuts": "P", onclick: follow("APPLIED", "Moved to Applications, as applied. JobPilot will remind you in 7 days.")}, "Already applied", key("P")),
+      el("button", {class: "primary", "data-key": "i", "aria-keyshortcuts": "I", onclick: follow("INTERESTED", "Moved to Applications, as interested.")}, "Interested", key("I")));
+  slot.job = id; slot.tools = tools; slot.inert = false;
+  slot.replaceChildren(...[body, actions].filter(Boolean));
+  body.scrollTop = top || 0;
+}
+// Arrows move through the list, letters press the button that shows them, / goes to the search box.
+document.onkeydown = e => {
+  if ($("tour") || document.querySelector("dialog[open]") || e.ctrlKey || e.altKey || e.metaKey || e.target.closest?.("input,textarea,select") || !setUp || !["Matches", "All jobs"].includes(view)) return;
+  if (e.key === "ArrowDown" || e.key === "ArrowUp") { if (e.target.closest?.("button,a,summary")) return; e.preventDefault(); return moveTo?.(e.key === "ArrowDown" ? 1 : -1); }
+  if (e.key === "/") { e.preventDefault(); return $("search")?.focus(); }
+  const button = !e.repeat && /^[aip]$/i.test(e.key) && document.querySelector(`.actions [data-key="${e.key.toLowerCase()}"]`);
+  if (button && !button.closest("[inert]")) button.click();
+};
+
+const isoDay = value => value ? new Date(value).toLocaleDateString("sv") : "";
+const atNine = value => value ? new Date(value + "T09:00").toISOString() : null;
+const due = app => app.next_followup_at && new Date(app.next_followup_at) <= new Date();
+
+function followUp(app, again, changed) {
+  const url = "/api/v1/applications/" + app.id, open = app.status in PHASES, order = Object.keys(PHASES);
+  // Every change draws the card again, so what is typed and not saved yet is put back.
+  const send = (body, text) => guard(async () => {
+    const data = typeof body === "function" ? body() : body, typed = "notes" in data ? {} : {"New note": note.value};
+    if (!("next_step" in data) && !data.step_done && step.value !== step.defaultValue) typed["Next step"] = step.value;
+    if (!("next_step" in data) && !data.step_done && date.value !== date.defaultValue) typed["Date of the next step"] = date.value;
+    await api(url, "PATCH", data); if (text) say(text); await again(); poll();
+    for (const [label, value] of Object.entries(typed)) { const input = document.querySelector(`#follow [aria-label="${label}"]`); if (input && value) input.value = value; }
+  });
+  const reached = Math.max(...app.events.map(e => order.indexOf(e.event_type)), order.indexOf(app.status));
+  const place = open ? order.indexOf(app.status) : reached;
+  const step = el("input", {value: app.next_step, list: "steps", size: 28, placeholder: "Technical interview", "aria-label": "Next step"});
+  const date = el("input", {type: "date", value: isoDay(app.next_followup_at), "aria-label": "Date of the next step"});
+  const contact = el("input", {value: app.contact, size: 34, placeholder: "Name, email or phone"});
+  const applied = el("input", {type: "date", value: isoDay(app.applied_at)});
+  const note = el("textarea", {rows: 2, placeholder: "What they told you, questions to ask, salary they mentioned…", "aria-label": "New note"});
+  contact.onchange = send(() => ({contact: contact.value}), "Contact saved.");
+  applied.onchange = send(() => ({applied_at: atNine(applied.value)}), "Date saved.");
+  const end = el("select", {"aria-label": "Close this application", onchange: () => end.value && send({status: end.value}, "Closed. It stays in Applications > Closed.")()},
+    el("option", {value: ""}, "Close it…"), Object.entries(ENDINGS).map(([value, text]) => el("option", {value}, text)));
+  const said = {NOTE: "Note: ", STEP: "Done: "};
+  return el("div", {class: "card", id: "follow"}, el("h3", {}, open ? "Your application" : "Closed: " + ENDINGS[app.status]),
+    el("div", {class: "phases"}, el("button", {class: "past", disabled: true}, "Found"), order.map((key, i) => el("button", {class: open && i === place ? "now" : i <= place ? "past" : "", title: "Move to " + PHASES[key],
+      "aria-current": open && i === place ? "step" : null, onclick: send({status: key}, "Moved to " + PHASES[key] + ".")}, PHASES[key]))),
+    open && el("p", {class: "muted"}, PHASE_HELP[app.status]),
+    open && el("form", {class: "inline", onsubmit: e => { e.preventDefault(); send(() => ({next_step: step.value, next_followup_at: atNine(date.value)}), "Next step saved.")(e); }},
+      el("datalist", {id: "steps"}, STEPS.map(value => el("option", {value}))), el("label", {}, "Next step", step), el("label", {class: due(app) ? "bad" : ""}, due(app) ? "It is due" : "When", date), el("button", {}, "Save"),
+      (app.next_step || app.next_followup_at) && el("button", {type: "button", onclick: send({step_done: true}, "Done. Add the next one when you know it.")}, "Mark as done")),
+    el("p", {class: "inline"}, el("label", {}, "Contact", contact), app.applied_at && el("label", {}, "Applied on", applied)),
+    el("form", {onsubmit: e => { e.preventDefault(); if (note.value.trim()) send(() => ({notes: note.value}), "Note added.")(e); else note.focus(); }}, note, el("p", {}, el("button", {}, "Add note"))),
+    el("ul", {class: "timeline"}, [...app.events].reverse().map(e => el("li", {}, el("time", {}, day(e.created_at)), el("span", {}, said[e.event_type] ? said[e.event_type] + e.notes : PHASES[e.event_type] || ENDINGS[e.event_type] || nice(e.event_type)),
+      e.event_type === "NOTE" && el("button", {"aria-label": "Delete note", onclick: guard(async () => { if (!(await ask("Delete this note?", "Delete"))) return; await api(`${url}/events/${e.id}`, "DELETE"); await again(); })}, "Delete")))),
+    el("p", {}, open && end, " ", el("button", {onclick: guard(async () => { if (!(await ask("Stop following this job? Its notes and history will be deleted.", "Stop following"))) return; await api(url, "DELETE"); await changed(app.job_id); poll(); say("Back in the search."); })}, "Stop following")));
+}
+
+async function letterTool(job, slot, language, fresh) {
+  const letter = await api(`/api/v1/jobs/${job.id}/cover-letter?` + (language ? "language=" + language : "") + (fresh ? "&fresh=true" : ""));
+  const text = el("textarea", {rows: 16, "aria-label": "Cover letter"}); text.value = letter.text;
+  const other = letter.language === "es" ? ["en", "In English"] : ["es", "In Spanish"];
+  slot.replaceChildren(el("div", {class: "card"}, el("h3", {}, letter.saved ? "Your saved letter" : "Draft from your own text. Read it and make it yours"), text, el("p", {},
+    el("button", {class: "primary", onclick: () => { text.select(); document.execCommand("copy"); say("Copied."); }}, "Copy"), " ",
+    el("button", {onclick: guard(async () => { await api(`/api/v1/jobs/${job.id}/cover-letter`, "PUT", {language: letter.language, text: text.value}); say("Letter saved."); })}, "Save"), " ",
+    el("button", {onclick: guard(() => letterTool(job, slot, other[0]))}, other[1]), " ",
+    letter.saved && el("button", {onclick: guard(() => letterTool(job, slot, letter.language, true))}, "Start again"))));
+}
+
+async function cvTool(job, slot) {
+  const cvs = await api("/local/cv/" + job.id);
+  slot.replaceChildren(el("div", {class: "card"}, el("h3", {}, cvs.suggested ? "Suggested: " + cvs.suggested : "No CVs found. Choose the folder in Settings"),
+    cvs.all.map(name => el("button", {class: name === cvs.suggested && "primary", onclick: guard(() => api("/local/cv/show", "POST", {name}))}, "Show " + name))));
+}
+
+async function applicationsView(slot) {
+  const openJob = async app => {
+    const detail = el("div", {class: "detail"});
+    slot.replaceChildren(el("div", {class: "detail"}, el("div", {class: "actions top"}, el("button", {onclick: render}, "← All applications")), detail));
+    await jobDetail(detail, app.job_id, {known: app.job, changed: render});
+  };
+  const apps = await api("/api/v1/applications");
+  if (!apps.length) return slot.replaceChildren(el("div", {class: "page"}, el("div", {class: "empty"}, el("h3", {}, "You are not following any job yet"),
+    el("p", {}, "In Matches, press Interested or Already applied below a job. Its notes, dates and phases will be here."), el("button", {class: "primary", onclick: () => goTo("Matches")}, "Go to Matches"))));
+  const when = app => app.next_followup_at && el("div", {class: due(app) ? "bad" : "muted"}, `${due(app) ? "Due: " : ""}${app.next_step || "Follow up"}, ${day(app.next_followup_at)}`);
+  const card = app => el("div", {class: "card", tabindex: 0, role: "button", onclick: guard(() => openJob(app)), onkeydown: e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); e.currentTarget.click(); } }},
+    el("div", {}, app.job.title), el("div", {class: "muted"}, app.job.company), app.status in ENDINGS && el("div", {class: "muted"}, ENDINGS[app.status]), when(app),
+    app.job.status === "CLOSED" && app.status in PHASES && el("div", {class: "warn"}, "The ad is no longer online"));
+  const column = (title, items) => el("div", {class: "column"}, el("h3", {}, title, el("span", {}, items.length)), items.map(card));
+  const next = apps.filter(a => a.next_followup_at).sort((a, b) => a.next_followup_at.localeCompare(b.next_followup_at)).slice(0, 6);
+  slot.replaceChildren(el("div", {class: "page"}, el("h2", {}, "What to do next"), next.length ? el("table", {}, next.map(app => el("tr", {}, el("td", {class: due(app) ? "bad" : ""}, due(app) ? "Due since " + day(app.next_followup_at) : day(app.next_followup_at)),
+      el("td", {}, app.next_step || "Follow up"), el("td", {}, `${app.job.title}, ${app.job.company}`), el("td", {}, el("button", {onclick: guard(() => openJob(app))}, "Open"))))) : el("p", {class: "muted"}, "No dates yet. Open a job and set its next step."),
+    el("h2", {}, "By phase"), el("div", {class: "board"}, Object.entries(PHASES).map(([key, name]) => column(name, apps.filter(a => a.status === key))), column("Closed", apps.filter(a => a.status in ENDINGS)))));
+}
+
+// --- guided tour: points at the real screen, one thing at a time
+const TOUR = [
+  ["Matches", "#nav button:nth-child(1)", "1. Search", "JobPilot reads company job boards and puts the jobs that fit you here, best first. The first search takes a few minutes, and the line at the top shows how far it is."],
+  ["Matches", ".filters", "Narrow it down", "Choose a role, a minimum score, or only fully remote jobs. Ruled-out jobs are hidden, and you can look at them to see why."],
+  ["Matches", ".detail", "2. Decide", "Open a job to see its score, your strengths and gaps, and what the ad does not say. Then use the buttons below it: Archive if it is not for you, Interested to follow it, or Already applied. With the keyboard: arrows to move, and A, I or P to decide."],
+  ["Applications", "#nav button:nth-child(3)", "3. Follow it", "Jobs you follow move here, through five phases: Interested, Preparing, Applied, Interviews and Offer. Open one to add notes, a contact and the next step with its date."],
+  ["Applications", "#nav button:nth-child(3)", "4. Do not forget", "After you apply, JobPilot sets a reminder for 7 days later. The number in this button shows how many steps are due."],
+  ["Add a job", "#nav button:nth-child(4)", "Jobs from other sites", "Found one on LinkedIn or in an email? Paste it here to score it and follow it like the rest."],
+  ["Profile", "#nav button:nth-child(6)", "Better scores", "Scores are only as good as your profile. Keep your skills, salary and cover letter texts up to date here."],
+  ["Settings", "#nav button:nth-child(7)", "Every day, on its own", "Turn on the daily search to be told about new strong matches, and choose the folder with your CVs. That is all: How it works opens this tour again."],
+];
+async function tour(position = 0) {
+  $("tour")?.remove(); hush();
+  if (position < 0 || position >= TOUR.length) { view = "Matches"; return render(); }
+  const [screen, target, title, text] = TOUR[position];
+  if (view !== screen || position === 0) { view = screen; await render(); }
+  const spot = (document.querySelector(target) || $("nav")).getBoundingClientRect(), gap = 5;
+  const go = to => guard(() => tour(to));
+  const nextButton = el("button", {class: "primary", onclick: go(position + 1)}, position === TOUR.length - 1 ? "Finish" : "Next");
+  const wide = spot.height > innerHeight / 2;  // a whole panel: put the note inside it
+  const note = el("div", {class: "note", role: "dialog", "aria-modal": "true", "aria-label": title, style: `left:${Math.max(12, Math.min(wide ? spot.left + 40 : spot.left, innerWidth - 380))}px;top:${wide ? spot.top + spot.height / 3 : spot.bottom + 16}px`},
+    el("div", {class: "muted"}, `${position + 1} of ${TOUR.length}`), el("h2", {}, title), el("p", {}, text), el("div", {class: "inline"}, position > 0 && el("button", {onclick: go(position - 1)}, "Back"), nextButton, el("button", {onclick: go(-1)}, "Skip")));
+  document.body.append(el("div", {id: "tour", onkeydown: e => { if (e.key === "Escape") tour(-1); }},
+    el("div", {class: "hole", style: `left:${spot.left - gap}px;top:${spot.top - gap}px;width:${spot.width + 2 * gap}px;height:${spot.height + 2 * gap}px`}), note));
+  nextButton.focus();
+}
+
+// --- parts shared by the first start and the Profile page
+const options = (known, chosen) => Object.entries(known).map(([value, text]) =>
+  el("label", {class: "chip"}, el("input", {type: "checkbox", value, checked: chosen.includes(value)}), text));
+const ticked = box => [...box.querySelectorAll("input[type=checkbox]:checked")].map(i => i.value);
+const number = (value, step, attrs = {}) => el("input", {type: "number", min: 0, step, value, required: true, ...attrs});
+const textarea = (value, rows, placeholder) => { const box = el("textarea", {rows, placeholder}); box.value = value || ""; return box; };
+
+let skillRows = 0;
+function skillTable(skills, known) {
+  const body = el("tbody", {});
+  const row = (skill = {skill: "", proficiency: "PROFESSIONAL", evidence: ""}) => {
+    const group = "level" + ++skillRows;
+    const level = el("div", {class: "segments", role: "radiogroup", "aria-label": "Level"}, Object.entries(LEVELS).map(([v, t]) => el("label", {}, el("input", {type: "radio", name: group, value: v, checked: v === skill.proficiency}), t)));
+    const line = el("tr", {}, el("td", {}, el("input", {value: skill.skill, list: "known-skills", "aria-label": "Skill"})), el("td", {}, level),
+      el("td", {}, el("input", {value: skill.evidence, size: 22, placeholder: "Where (optional)", "aria-label": "Where"})), el("td", {}, el("button", {type: "button", class: "plain", onclick: () => { body.dispatchEvent(new Event("input", {bubbles: true})); line.remove(); }}, "Remove")));
+    return line;
+  };
+  body.append(...skills.map(row));
+  const names = () => [...body.rows].map(line => line.querySelector("input").value.trim().toLowerCase());
+  return {
+    add: (name, proficiency) => { if (!names().includes(name.toLowerCase())) body.append(row({skill: name, proficiency, evidence: ""})); },
+    value: () => [...body.rows].map(line => { const [name, where] = line.querySelectorAll("input:not([type=radio])"); return {skill: name.value.trim(), proficiency: line.querySelector(":checked").value, evidence: where.value}; }).filter(k => k.skill),
+    node: el("div", {}, el("datalist", {id: "known-skills"}, known.map(name => el("option", {value: name}))),
+      el("table", {}, el("thead", {}, el("tr", {}, ["Skill", "Level", "Where", ""].map(h => el("th", {}, h)))), body),
+      el("p", {}, el("button", {type: "button", onclick: () => { const line = row(); body.append(line); line.querySelector("input").focus(); }}, "Add a skill"))),
+  };
+}
+
+function preferenceFields(p, languages) {
+  const modes = el("div", {class: "checks"}, options(MODES, p.work_modes)), contracts = el("div", {class: "checks"}, options(CONTRACTS, p.contracts));
+  const spoken = el("div", {class: "checks"}, options(Object.fromEntries(languages.map(l => [l, l])), p.languages));
+  const places = el("input", {value: p.places.join(", "), size: 50, placeholder: "Valencia, Madrid"});
+  const currency = el("select", {}, ["EUR", "USD", "GBP"].map(c => el("option", {selected: c === p.currency}, c)));
+  return {
+    node: el("div", {}, el("h3", {}, "Ways of working you accept"), modes,
+      el("p", {class: "muted"}, "Cities for hybrid or on-site jobs, separated by commas. Empty means any city in Spain."), places,
+      el("h3", {}, "Contracts you accept"), contracts, el("h3", {}, "Languages you can work in"), spoken,
+      el("h3", {}, "Currency of your salary"), currency, el("p", {class: "muted"}, "Pay in another currency is shown but not compared.")),
+    value: () => {
+      const value = {work_modes: ticked(modes), contracts: ticked(contracts), languages: ticked(spoken), places: words(places.value), currency: currency.value};
+      if (!value.work_modes.length || !value.contracts.length) throw new Error("Choose at least one way of working and one contract type.");
+      return value;
+    },
+  };
+}
+
+function letterFields(p, profiles) {
+  const name = el("input", {value: p.full_name, size: 40, autocomplete: "name"});
+  const areas = Object.fromEntries([["es", "Spanish"], ["en", "English"]].map(([code, language]) => {
+    const own = p.letters[code] || {about: "", closing: "", roles: {}};
+    const about = textarea(own.about, 5, "Two or three sentences about your experience, in " + language), closing = textarea(own.closing, 2, "Closing sentence (optional)");
+    const roles = Object.fromEntries(profiles.map(q => [q.category, textarea(own.roles[q.category], 4, "Empty uses the general text")]));
+    return [code, {own, about, closing, roles, node: el("div", {}, el("h3", {}, "In " + language), about, closing,
+      profiles.length > 0 && el("details", {}, el("summary", {}, "A different text for some roles"), profiles.map(q => el("label", {}, q.name, roles[q.category]))))}];
+  }));
+  return {
+    node: el("div", {}, el("label", {}, "Your name, to sign the letters ", name), Object.values(areas).map(a => a.node)),
+    value: () => ({full_name: name.value.trim(), letters: Object.fromEntries(Object.entries(areas).map(([code, a]) => [code, {about: a.about.value, closing: a.closing.value,
+      // Texts of roles that are not active now are kept.
+      roles: {...a.own.roles, ...Object.fromEntries(Object.entries(a.roles).map(([key, box]) => [key, box.value]))}}]))}),
+  };
+}
+
+function customRole(done) {
+  const field = (label, name, placeholder, required) => el("label", {}, label, el("input", {name, placeholder, required}));
+  return el("details", {}, el("summary", {}, "My role is not in the list"), el("form", {class: "settings", onsubmit: guard(async e => { e.preventDefault(); const f = e.target;
+      const role = await api("/api/v1/roles", "POST", {name: f.elements.name.value, titles: words(f.titles.value), searches: words(f.searches.value), exclude: words(f.exclude.value)});
+      f.reset(); await done(role); })},
+    el("p", {class: "muted"}, "Separate words with commas. Use * for any ending: nutricionist* also finds nutricionistas."),
+    field("Name of the role", "name", "Nutritionist", true), field("Words in its job titles", "titles", "nutritionist*, nutricionist*, dietista*", true),
+    field("What to search for on job boards", "searches", "nutritionist, nutricionista", true), field("Titles with these words are not for me", "exclude", "sales*, veterinar*"),
+    el("div", {}, el("button", {}, "Add this role"))));
+}
+
+async function setupView(slot) {
+  const catalog = await api("/api/v1/roles");
+  const page = el("div", {class: "setup"}), chosen = new Map();
+  const skills = skillTable([], catalog.skills), years = el("div", {class: "inline"});
+  const prefs = preferenceFields({work_modes: ["FULLY_REMOTE"], contracts: ["PERMANENT"], places: [], languages: ["Spanish", "English"], currency: "EUR"}, catalog.languages);
+  const letter = letterFields({full_name: "", letters: {}}, []);
+  const low = number("", 500, {placeholder: "28000"}), target = number("", 500, {placeholder: "32000"});
+  const list = el("div", {});
+  const pick = (role, on) => {
+    if (on) { chosen.set(role.key, number(1, 0.5, {class: "years"})); role.skills.forEach(name => skills.add(name, "UNVERIFIED")); } else chosen.delete(role.key);
+    years.replaceChildren(...[...chosen].map(([key, input]) => el("label", {}, "Years as " + catalog.roles.find(r => r.key === key).name, input)));
+  };
+  const draw = () => {
+    const groups = {...catalog.families, "": "Your own"};
+    list.replaceChildren(...Object.entries(groups).map(([key, name]) => { const roles = catalog.roles.filter(r => r.family === key);
+      return roles.length ? el("div", {}, el("h3", {}, name), el("div", {class: "roles"}, roles.map(role => el("label", {},
+        el("input", {type: "checkbox", value: role.key, checked: chosen.has(role.key), onchange: e => pick(role, e.target.checked)}), " " + role.name, role.experimental && el("span", {class: "muted"}, " (experimental)"))))) : ""; }));
+  };
+  draw();
+  const fail = text => { throw new Error(text); };
+  const steps = [
+    {name: "Roles", title: "What are you looking for?", tip: "Choose every role you would apply for. Each job is scored against all of them. You can change this later in Profile.",
+      node: el("div", {}, list, customRole(async role => { catalog.roles.push(role); draw(); list.querySelector(`input[value="${role.key}"]`).click(); })),
+      check: () => chosen.size || fail("Choose at least one role.")},
+    {name: "Experience", title: "What can you do?", tip: "Be honest here. Scores and letters only claim what you mark as Used at work. Skills left as Not used are shown to you as gaps.",
+      node: el("div", {}, years, skills.node), check: () => skills.value().some(s => s.proficiency !== "UNVERIFIED") || fail("Mark at least one skill that you have.")},
+    {name: "Conditions", title: "What do you accept?", tip: "A job is ruled out only when its ad says something you do not accept. If the ad does not say it, you will see a warning instead.",
+      node: el("div", {}, el("h3", {}, "Salary, gross a year"), el("div", {class: "inline"}, el("label", {}, "Minimum you accept", low), el("label", {}, "What you would like", target)), prefs.node),
+      check: () => { prefs.value(); if (!(+low.value > 0)) fail("Write the minimum salary you accept."); }},
+    {name: "Cover letter", title: "How do you introduce yourself?", tip: "Optional. JobPilot joins the job, your matching skills and this text. You can leave it empty and write it later in Profile.", node: letter.node, check: () => {}},
+    {name: "Ready", title: "Ready to search", tip: "These answers stay on this computer.", node: el("div", {}), check: () => {}},
+  ];
+  const summary = () => { const p = prefs.value(), row = (name, value) => el("tr", {}, el("th", {}, name), el("td", {}, value));
+    return el("table", {}, row("Roles", [...chosen.keys()].map(key => catalog.roles.find(r => r.key === key).name).join(", ")), row("Skills", skills.value().filter(s => s.proficiency !== "UNVERIFIED").map(s => s.skill).join(", ")),
+      row("Minimum salary", `${(+low.value).toLocaleString()} ${p.currency}`), row("Ways of working", p.work_modes.map(m => MODES[m]).join(", ") + (p.places.length ? ` (${p.places.join(", ")})` : "")), row("Contracts", p.contracts.map(c => CONTRACTS[c]).join(", "))); };
+  const save = async () => {
+    await api("/api/v1/setup", "POST", {roles: [...chosen].map(([category, input]) => ({category, years_experience: +input.value})), skills: skills.value().filter(s => s.proficiency !== "UNVERIFIED"),
+      target_salary_min: +low.value, target_salary_max: Math.max(+low.value, +target.value), preferences: {...prefs.value(), ...letter.value()}});
+    setUp = true; await api("/local/refresh", "POST"); await poll(); await tour();
+  };
+  let at = 0;
+  const wrong = el("span", {class: "problem", id: "wrong", role: "alert"});
+  const go = to => { at = to; wrong.textContent = ""; const step = steps[at], last = at === steps.length - 1;
+    if (last) step.node.replaceChildren(summary());
+    page.replaceChildren(at === 0 ? el("div", {}, el("h1", {}, "Welcome to JobPilot"), el("p", {}, "It searches company job boards, scores each job against your profile and helps you follow your applications. It never applies for you. Five short steps and it starts.")) : "",
+      el("ol", {}, steps.map((s, i) => el("li", {class: i < at ? "past" : i === at ? "now" : "", "aria-current": i === at ? "step" : null}, `${i + 1}. ${s.name}`))),
+      el("h2", {}, step.title), el("p", {class: "tip"}, step.tip), el("fieldset", {}, step.node),
+      el("div", {class: "foot"}, at > 0 && el("button", {id: "back", onclick: () => go(at - 1)}, "Back"),
+        el("button", {id: "next", class: "primary", onclick: guard(async () => { wrong.textContent = ""; try { if (last) await save(); else { step.check(); go(at + 1); } } catch (error) { wrong.textContent = error.message; } })}, last ? "Save and start searching" : "Next"), wrong));
+    holder.scrollTop = 0;
+  };
+  const holder = el("div", {class: "page"}, page);
+  page.classList.add("wizard");
+  slot.replaceChildren(holder);
+  go(0);
+}
+
+async function profileView(slot) {
+  const [profiles, catalog, saved] = await Promise.all([api("/api/v1/profiles"), api("/api/v1/roles"), api("/api/v1/preferences")]);
+  const page = el("div", {class: "page"});
+  const busy = work => guard(async e => { e.preventDefault(); const form = e.target; say("Saving and scoring all jobs again…", {stay: true}); await work(e); unsaved.delete(form); });
+  let current = profiles.find(p => String(p.id) === filters.editing) || profiles[0];
+
+  const role = el("div", {});
+  function show() {
+    const years = number(current.years_experience, 0.5), low = number(current.target_salary_min, 500), high = number(current.target_salary_max, 500);
+    const skills = skillTable(current.skills, catalog.skills), everywhere = el("input", {type: "checkbox", checked: true});
+    role.replaceChildren(
+      el("p", {}, el("select", {"aria-label": "Role", onchange: async e => { const wanted = e.target.value;
+          if (unsaved.has(role.querySelector("form")) && !(await ask("The changes to this role are not saved.", "Change role without saving"))) { e.target.value = String(current.id); return; }
+          unsaved.delete(role.querySelector("form")); filters.editing = wanted; current = profiles.find(p => String(p.id) === wanted); show(); }},
+        profiles.map(p => el("option", {value: p.id, selected: p === current}, p.name))), " ",
+        profiles.length > 1 && el("button", {type: "button", onclick: guard(async () => { if (!(await ask(`Stop looking for ${current.name}? Your applications stay.`, "Remove role")) || !(await mayLeave())) return;
+          await api("/api/v1/profiles/" + current.id, "DELETE"); filters.editing = filters.profile = ""; await render(); say("Removed."); })}, "Remove this role")),
+      watch(el("form", {onsubmit: busy(async () => {
+          const mine = {years_experience: +years.value, target_salary_min: +low.value, target_salary_max: +high.value, skills: skills.value()};
+          const chosen = everywhere.checked ? profiles : [current];  // scoring is slow, so only the last one does it
+          for (const p of chosen) Object.assign(p, await api(`/api/v1/profiles/${p.id}?score=${p === chosen.at(-1)}`, "PUT", {...mine, years_experience: p === current ? mine.years_experience : p.years_experience}));
+          say("Saved. All jobs were scored again."); })},
+        el("div", {class: "settings"}, el("label", {}, "Years of experience in this role", years), el("label", {}, "Minimum salary, gross a year", low), el("label", {}, "Target salary, gross a year", high)),
+        skills.node, profiles.length > 1 && el("p", {}, el("label", {}, everywhere, " Use these skills and salaries for all my roles (years stay separate)")),
+        el("button", {class: "primary"}, "Save and score again"))));
+  }
+  show();
+
+  const taken = new Set(profiles.map(p => p.category)), other = el("select", {"aria-label": "New role"}, catalog.roles.filter(r => !taken.has(r.key)).map(r => el("option", {value: r.key}, r.name)));
+  const start = async key => { if (!(await mayLeave())) return hush(); const added = await api("/api/v1/profiles", "POST", {category: key, years_experience: 0, target_salary_min: current.target_salary_min, target_salary_max: current.target_salary_max, skills: current.skills});
+    filters.editing = String(added.id); await render(); say("Added. Set its years and skills, then press Search now to look for it."); };
+  const prefs = preferenceFields(saved, catalog.languages), letter = letterFields(saved, profiles);
+  const save = busy(async () => { await api("/api/v1/preferences", "PUT", {...prefs.value(), ...letter.value()}); unsaved.delete(accept); unsaved.delete(texts); say("Saved. All jobs were scored again."); });
+  const accept = watch(el("form", {onsubmit: save}, prefs.node, el("p", {}, el("button", {class: "primary"}, "Save"))));
+  const texts = watch(el("form", {class: "settings", onsubmit: save}, letter.node, el("div", {}, el("button", {class: "primary"}, "Save"))));
+  slot.replaceChildren(page);
+  page.replaceChildren(el("h2", {}, "Your roles"), el("p", {class: "muted"}, "Jobs are scored against these. Jobs that say they pay less than your minimum are ruled out."),
+    el("div", {}, catalog.problems.length > 0 && el("div", {class: "card bad"}, "Role files that could not be read: " + catalog.problems.join("; "))), role,
+    el("h2", {}, "Add a role"), el("p", {}, other, " ", el("button", {type: "button", onclick: busy(() => start(other.value))}, "Add")), customRole(added => start(added.key)),
+    el("h2", {}, "What you accept"), accept,
+    el("h2", {}, "Cover letter"), el("p", {class: "muted"}, "The draft joins the job, the skills you have used at work and these texts. Nothing else is added."), texts);
+}
+
+async function settingsView(slot) {
+  const page = el("div", {class: "page"});
+  const show = s => {
+    const secret = (name, saved) => el("input", {name, type: "password", autocomplete: "off", placeholder: saved ? "Saved. Type to replace it" : ""});
+    const send = body => guard(async e => { e.preventDefault(); const data = body(e.target); show(await api("/local/settings", "PUT", data)); say("Saved."); });
+    const filled = form => Object.fromEntries([...new FormData(form)].filter(([, v]) => v));
+    const daily = el("input", {type: "checkbox", checked: s.daily_search});
+    daily.onchange = guard(async () => { daily.disabled = true; say("Changing the daily search…", {stay: true}); try { show(await api("/local/settings", "PUT", {daily_search: daily.checked})); say(s.daily_search ? "Daily search is off." : "Daily search is on."); } catch (error) { daily.checked = !daily.checked; daily.disabled = false; throw error; } });
+    const forget = body => el("button", {type: "button", onclick: guard(async () => { show(await api("/local/settings", "PUT", body)); say("Removed."); })}, "Remove");
+    page.replaceChildren(
+      el("h2", {}, "Daily search"), el("p", {}, el("label", {}, daily, " Search every day at 9:00, even when JobPilot is closed, and tell me about strong new matches")),
+      el("h2", {}, "CV folder"), el("form", {class: "settings", onsubmit: send(f => ({cv_folder: f.cv_folder.value.trim()}))},
+        el("input", {name: "cv_folder", value: s.cv_folder, "aria-label": "CV folder"}), el("div", {class: "muted"}, s.cvs.length ? "Found: " + s.cvs.join(", ") : "No files starting with CV were found there."), el("div", {}, el("button", {}, "Save"))),
+      el("h2", {}, "InfoJobs"), el("p", {class: "muted"}, "Register an application at ", el("a", {href: "https://developer.infojobs.net/", target: "_blank"}, "developer.infojobs.net"), " and copy its two codes here. JobPilot checks them when you save."),
+      el("form", {class: "settings", onsubmit: send(filled)}, el("label", {}, "Client ID", secret("infojobs_client_id", s.infojobs_saved)), el("label", {}, "Client secret", secret("infojobs_client_secret", s.infojobs_saved)),
+        el("div", {}, el("button", {}, "Save and check"), " ", s.infojobs_saved && forget({infojobs_client_id: "", infojobs_client_secret: ""}))),
+      el("h2", {}, "AI reading of job ads (optional)"), el("p", {class: "muted"}, "Fills in facts the rules miss. It sends job ads, never your profile, to OpenAI and costs money per ad."),
+      el("form", {class: "settings", onsubmit: send(filled)}, el("label", {}, "OpenAI API key", secret("openai_api_key", s.openai_key_saved)), el("label", {}, "Model", el("input", {name: "openai_model", value: s.openai_model})),
+        el("div", {}, el("button", {}, "Save"), " ", s.openai_key_saved && forget({openai_api_key: ""}))));
+  };
+  show(await api("/local/settings"));
+  slot.replaceChildren(page);
+}
+
+function addView(slot) {
+  const field = (label, name, placeholder, attrs = {}) => el("label", {}, label, el("input", {name, placeholder, ...attrs}));
+  const result = el("div", {role: "status"});
+  const form = watch(el("form", {class: "paste", onsubmit: guard(async e => {
+      e.preventDefault(); result.replaceChildren();
+      const data = Object.fromEntries(new FormData(form));
+      if (!data.url) delete data.url;
+      const {id} = await api("/local/jobs", "POST", data), job = await api("/api/v1/jobs/" + id), best = job.matches[0];
+      form.reset(); unsaved.delete(form);
+      result.replaceChildren(el("div", {class: "card"}, el("h3", {}, best ? `${job.title}: ${Math.round(best.score)}/100 for ${best.profile_name}` : `${job.title} was added`),
+        el("p", {}, best ? best.explanation.label + "." : "It does not look like one of your roles, so it has no score."), el("button", {class: "primary", onclick: () => goTo(best ? "Matches" : "All jobs", id)}, "Open it")));
+      result.scrollIntoView({block: "nearest"});
+    })},
+    field("Company", "company", "", {required: true}), field("Job title", "title", "", {required: true, minlength: 3}), field("Link (optional)", "url", "https://…", {type: "url"}),
+    field("Location (optional)", "location", "Remote - Spain"),
+    el("label", {}, "Job description", el("textarea", {name: "description", rows: 14, required: true, minlength: 30, placeholder: "Paste the whole text of the ad"})),
+    el("div", {}, el("button", {class: "primary"}, "Score this job")), result));
+  slot.replaceChildren(el("div", {class: "page"}, el("h2", {}, "Add a job from anywhere"),
+    el("p", {class: "muted"}, "For LinkedIn, InfoJobs, Tecnoempleo, email alerts or any careers page JobPilot cannot read."), form));
+}
+
+async function companiesView(slot) {
+  const [found, profiles, catalog] = await Promise.all([api("/api/v1/sources"), api("/api/v1/profiles"), api("/api/v1/roles")]);
+  const list = found.filter(s => s.source_type !== "MANUAL"), mine = new Set(profiles.map(p => p.category));
+  const search = encodeURIComponent(catalog.roles.filter(x => mine.has(x.key))[0]?.searches[0] || "");
+  const manual = [["InfoJobs","https://www.infojobs.net/jobsearch/search-results/list.xhtml?keyword=" + search],["Tecnoempleo","https://www.tecnoempleo.com/ofertas-trabajo/?te=" + search],
+    ["LinkedIn","https://www.linkedin.com/jobs/search/?location=Spain&keywords=" + search],["NTT Data","https://careers.emeal.nttdata.com/s/jobs?language=es"],
+    ["Capgemini","https://www.capgemini.com/es-es/talento/trabaja-en-capgemini/busqueda-de-empleo/"],["Sngular","https://www.sngular.com/es/talento-y-cultura/jobs"],
+    ["Alten","https://www.alten.es/unete-a-alten/"],["Kairós DS","https://www.kairosds.com/job-offers"]];
+  const form = el("form", {class: "settings", onsubmit: guard(async e => { e.preventDefault(); say("Checking its careers page…", {stay: true});
+      const r = await api("/local/companies", "POST", Object.fromEntries(new FormData(e.target)));
+      await render(); say(r.new ? `${r.company} added: ${r.jobs} jobs readable. Press Search now to score them.` : `${r.company} was already in the list.`); })},
+    el("input", {name: "company", placeholder: "Company name", required: true}), el("input", {name: "url", type: "url", placeholder: "Address of its careers page, https://…", required: true}), el("div", {}, el("button", {class: "primary"}, "Check and add")));
+  const active = el("h2", {}), counted = () => active.textContent = `Searched automatically (${list.filter(s => s.enabled).length} of ${list.length})`;
+  counted();
+  slot.replaceChildren(el("div", {class: "page"},
+    el("h2", {}, "Add a company"), form,
+    active,
+    el("table", {}, el("tr", {}, ["Search","Company","System","Last successful search"].map(h => el("th", {}, h))),
+      list.map(s => el("tr", {}, el("td", {}, el("input", {type: "checkbox", checked: s.enabled, "aria-label": "Search " + s.company,
+          onchange: guard(async e => { const tick = e.target; try { await api("/api/v1/sources/" + s.id, "PATCH", {enabled: tick.checked}); } catch (error) { tick.checked = !tick.checked; throw error; }
+            s.enabled = tick.checked; counted(); say(`${s.company} ${s.enabled ? "will be searched" : "will not be searched any more"}.`); })})), el("td", {}, s.company), el("td", {}, nice(s.source_type)),
+        el("td", {class: s.consecutive_failures ? "bad" : ""}, s.consecutive_failures ? "Failing" : s.last_success_at ? el("span", {title: new Date(s.last_success_at).toLocaleString()}, ago(s.last_success_at)) : "Not yet")))),
+    el("h2", {}, "Check by hand"), el("p", {class: "muted"}, "JobPilot cannot or may not read these. Find a job there, then use Add a job."),
+    el("div", {class: "checks"}, manual.map(([name, url]) => el("a", {class: "button quiet", href: url, target: "_blank", rel: "noreferrer"}, name)))));
+}
+
+// --- the search that runs in the background
+const STAGES = {reading: [0, 70, p => `Reading company sites: ${p.done} of ${p.total}`], saving: [70, 25, p => `Reading the ads: ${p.done} of ${p.total} sites`], scoring: [95, 3, () => "Scoring the jobs"]};
+const listEmpty = () => ["Matches", "All jobs"].includes(view) && !document.querySelector(".row[data-id]");
+let started = false;
+async function poll() {
+  const s = await api("/local/status"), before = searching, [from, share, text] = STAGES[s.progress.step] || [0, 0, () => "Starting the search"];
+  const part = s.progress.step === "scoring" ? 1 : s.progress.total ? s.progress.done / s.progress.total : 0;
+  searching = s.collecting;
+  $("progress").hidden = !searching; $("progress").firstChild.style.width = Math.max(2, from + share * part) + "%"; $("progress").setAttribute("aria-valuenow", Math.round(from + share * part));
+  $("status").textContent = s.demo ? "Demo with made-up data" : searching ? text(s.progress) : s.last_run ? `Last search ${ago(s.last_run)} · ${s.new} new` + (s.failed ? ` · ${s.failed} failed` : "") : "";
+  $("status").title = s.last_run ? new Date(s.last_run).toLocaleString() : "";
+  $("refresh").disabled = searching || s.demo; $("refresh").textContent = searching ? "Searching…" : "Search now";
+  if (setUp !== s.set_up) { setUp = s.set_up; if (started) render(); }
+  if (followUps !== s.follow_ups) { followUps = s.follow_ups; if (started) drawNav(); }
+  if (!started || $("tour")) return;
+  // Never take away the job being read: offer the new ones, unless there was nothing on the screen.
+  if (before !== searching && listEmpty()) await render();
+  if (before && !searching) say(s.new ? `Search finished: ${s.new} new jobs.` : "Search finished: nothing new.", s.new && !listEmpty() ? {action: ["Show them", () => goTo("Matches")]} : {});
+}
+async function watchSearch() {
+  try { await poll(); } catch (error) { $("status").textContent = error.message; }
+  setTimeout(watchSearch, searching ? 1000 : 3000);
+}
+$("help").onclick = guard(async () => { if (await mayLeave()) await tour(); });
+$("refresh").onclick = guard(async () => { await api("/local/refresh", "POST"); await poll(); });
+watchSearch().finally(() => { started = true; render(); });
+</script>
+</body>
+</html>

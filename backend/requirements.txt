@@ -1,0 +1,10 @@
+fastapi>=0.170,<0.171
+uvicorn[standard]>=0.58
+pywebview>=6
+keyring>=25
+sqlalchemy>=2.1,<2.2
+pydantic>=2.14
+pydantic-settings>=2.16
+httpx>=0.29
+openai>=3.76,<4
+tzdata

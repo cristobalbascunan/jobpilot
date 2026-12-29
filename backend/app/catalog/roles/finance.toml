@@ -1,0 +1,11 @@
+name = "Finance and Accounting"
+family = "finance"
+titles = ["accountant*", "accounting*", "financial controller*", "finance manager*", "finance business partner*",
+          "financial analyst*", "finance analyst*", "fp&a*", "accounts payable*", "accounts receivable*", "contable*",
+          "controller financier*", "analista financier*", "auditor*", "internal audit*", "tax*", "treasury*", "tesorer*",
+          "tecnic* contab*", "administrativ* contab*", "cost accounting*", "billing*"]
+exclude = ["account executive*", "account manager*", "engineer*", "developer*", "auditor iso*", "engineering", "product manager*",
+           "desarrollador*", "support"]
+searches = ["accountant", "financial analyst", "contable"]
+skills = ["Accounting", "Excel", "SAP", "Month-end Close", "Budgeting and Forecasting", "Financial Reporting",
+          "Reconciliations", "Accounts Payable", "Accounts Receivable", "Tax", "IFRS", "Audit"]

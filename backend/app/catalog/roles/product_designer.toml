@@ -1,0 +1,9 @@
+name = "Product / UX Designer"
+family = "design"
+titles = ["product designer*", "ux*", "ui designer*", "ui/ux*", "visual designer*", "interaction designer*",
+          "brand designer*", "graphic designer*", "web designer*", "senior designer*", "design manager*", "head of design",
+          "head of product design", "disenador* ... producto", "disenador* grafic*", "disenador* web"]
+exclude = ["writer*", "product manager*"]
+searches = ["product designer", "ux designer"]
+skills = ["Figma", "Prototyping", "Wireframing", "Design Systems", "User Research", "Usability Testing",
+          "Interaction Design", "Visual Design", "Accessibility", "Illustrator", "Photoshop"]

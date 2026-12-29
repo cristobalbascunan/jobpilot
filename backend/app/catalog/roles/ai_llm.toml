@@ -1,0 +1,18 @@
+name = "AI / LLM Engineer"
+family = "software"
+titles = [
+  "ai ... engineer*", "llm ... engineer*", "genai ... engineer*", "ml ... engineer*", "mlops ... engineer*",
+  "ai ... developer*", "llm ... developer*", "genai ... developer*", "ml ... developer*",
+  "engineer* ... ai", "engineer* ... llm", "engineer* ... genai", "developer* ... ai", "developer* ... llm",
+  "machine learning engineer*", "generative ai", "ingenier* ... ia", "ingenier* ... ai", "ingenier* ... llm",
+  "desarrollador* ... ia", "desarrollador* ... ai", "programador* ... ia",
+]
+stack = ["python"]
+exclude_sets = ["non_technical", "managers", "testing", "trainers"]
+searches = ["llm engineer", "inteligencia artificial"]
+skills = ["Python", "LLM", "RAG", "Machine Learning", "LangChain", "PyTorch", "FastAPI", "Docker", "AWS"]
+
+[related]
+titles = ["back end*", "*python*", "software engineer*", "software developer*", "platform engineer*", "desarrollador*", "programador*"]
+not_titles = ["full stack*"]
+needs_all = ["Python", "LLM"]

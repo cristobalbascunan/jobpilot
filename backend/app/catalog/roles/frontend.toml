@@ -1,0 +1,10 @@
+name = "Frontend Developer"
+family = "software"
+titles = ["front end*", "react ... developer*", "react ... engineer*", "angular ... developer*", "vue ... developer*",
+          "javascript developer*", "desarrollador* ... react", "desarrollador* ... angular", "web developer*",
+          "desarrollador* web"]
+stack = ["frontend", "node"]
+exclude = ["full stack*", "react native"]
+exclude_sets = ["non_technical", "managers", "testing", "trainers"]
+searches = ["frontend", "react"]
+skills = ["JavaScript", "TypeScript", "React", "Angular", "Vue", "HTML", "CSS", "Next.js", "Cypress", "Accessibility"]

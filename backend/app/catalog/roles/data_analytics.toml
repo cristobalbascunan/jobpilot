@@ -1,0 +1,8 @@
+name = "Data Analyst / Analytics Engineer"
+family = "data"
+titles = ["data analyst*", "analytics engineer*", "bi developer*", "bi analyst*", "bi engineer*", "business intelligence",
+          "analista de datos", "analista datos", "analista bi", "analista de bi", "data scientist*",
+          "cientifico de datos", "cientifica de datos"]
+exclude_sets = ["non_technical", "managers", "testing", "sap"]
+searches = ["data analyst"]
+skills = ["SQL", "Python", "Power BI", "Tableau", "Looker", "Reporting", "dbt", "BigQuery", "ETL", "pandas"]

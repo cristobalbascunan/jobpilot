@@ -1,0 +1,8 @@
+name = "Full Stack Python Developer"
+family = "software"
+titles = ["full stack*"]
+needs = ["Python"]
+stack = ["python"]
+exclude_sets = ["non_technical", "managers", "testing", "trainers"]
+searches = ["full stack"]
+skills = ["Python", "Django", "FastAPI", "JavaScript", "TypeScript", "React", "SQL", "PostgreSQL", "Docker"]

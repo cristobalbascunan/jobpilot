@@ -1,0 +1,11 @@
+name = "Data Engineer"
+family = "data"
+titles = ["data engineer*", "data platform*", "data software engineer*", "etl", "ingeniero de datos", "ingeniera de datos"]
+exclude_sets = ["non_technical", "managers", "testing", "sap"]
+searches = ["data engineer"]
+skills = ["Python", "SQL", "ETL", "PySpark", "Airflow", "dbt", "Snowflake", "Databricks", "Kafka", "AWS"]
+
+[related]
+titles = ["back end*", "*python*", "software engineer*", "software developer*", "platform engineer*", "desarrollador*", "programador*"]
+not_titles = ["full stack*"]
+needs_all = ["Python", "ETL"]

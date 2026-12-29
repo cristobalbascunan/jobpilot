@@ -1,0 +1,7 @@
+name = "Project Manager / Scrum Master"
+family = "product"
+titles = ["project manager*", "program manager*", "programme manager*", "scrum master*", "delivery manager*",
+          "agile coach*", "pmo", "jefe de proyecto*", "jefa de proyecto*", "gestor* de proyecto*", "project lead*"]
+searches = ["project manager", "scrum master"]
+skills = ["Agile", "Scrum", "Kanban", "Jira", "MS Project", "PMP", "Budgeting", "Risk Management",
+          "Stakeholder Management", "Confluence"]

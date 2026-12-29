@@ -1,0 +1,8 @@
+name = "QA / Test Engineer"
+family = "software"
+titles = ["qa", "tester*", "test engineer*", "test automation*", "testing", "quality engineer*", "quality assurance",
+          "sdet", "software engineer in test", "analista de pruebas"]
+exclude = ["support", "sales", "supplier quality*", "calidad de proveedores"]
+exclude_sets = ["managers", "trainers"]
+searches = ["qa engineer"]
+skills = ["Test Automation", "Selenium", "Cypress", "Playwright", "Postman", "SQL", "Python", "Java", "CI/CD"]

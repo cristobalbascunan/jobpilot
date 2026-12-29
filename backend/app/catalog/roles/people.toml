@@ -1,0 +1,10 @@
+name = "HR / Recruiter"
+family = "people"
+titles = ["recruiter*", "recruitment*", "recruiting*", "talent acquisition*", "talent partner*", "sourcer*", "hr generalist*", "hr manager*",
+          "hr business partner*", "hr specialist*", "hr ... payroll", "hr director*", "hr assistant*", "tecnic* de rrhh",
+          "human resources", "people partner*", "people operations*", "people associate*", "people manager*",
+          "recursos humanos", "rrhh", "tecnic* de seleccion", "payroll*", "tecnic* de nominas"]
+exclude = ["engineer*", "developer*", "talent pool", "talent community", "sap"]
+searches = ["recruiter", "human resources"]
+skills = ["Sourcing", "Full-cycle Recruiting", "Technical Recruiting", "ATS", "LinkedIn Recruiter", "Interviewing",
+          "Payroll", "Labour Law", "HRIS", "Employer Branding", "Employee Relations"]

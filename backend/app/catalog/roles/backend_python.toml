@@ -1,0 +1,15 @@
+name = "Backend Python Developer"
+family = "software"
+titles = ["back end*", "*python*"]
+needs = ["Python"]
+stack = ["python"]
+exclude_sets = ["non_technical", "managers", "testing", "trainers"]
+searches = ["python"]
+skills = ["Python", "FastAPI", "Django", "Flask", "SQL", "PostgreSQL", "REST APIs", "Docker", "CI/CD", "AWS"]
+
+[related]
+titles = ["software engineer*", "software developer*", "platform engineer*", "platform developer*", "api engineer*",
+          "api developer*", "desarrollador*", "programador*", "ingeniero software", "ingeniera software",
+          "ingeniero de software", "ingeniera de software"]
+not_titles = ["full stack*"]
+needs_all = ["Python"]

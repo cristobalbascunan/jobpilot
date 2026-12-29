@@ -1,0 +1,7 @@
+name = "Product Manager / Owner"
+family = "product"
+titles = ["product manager*", "product owner*", "product lead*", "head of product", "director of product"]
+exclude = ["product marketing*", "production*", "product design*"]
+searches = ["product manager", "product owner"]
+skills = ["Product Strategy", "Roadmapping", "Product Discovery", "User Stories", "Backlog Management",
+          "A/B Testing", "Product Analytics", "Agile", "Scrum", "Stakeholder Management", "SQL"]
