@@ -57,7 +57,7 @@ cd backend
 | Applications | What to do next, and the jobs you follow in each phase |
 | Add a job | Score a job pasted from any other site |
 | Companies | What is searched, on or off, and add a company by its careers page address |
-| Profile | Roles, skills, salary, preferences and cover letter texts. Saving scores every job again |
+| Profile | Roles, skills, salary, preferences and cover letter texts. It can read your skills from your CV, and suggests the ones your jobs ask for |
 | Settings | Daily search, CV folder, and optional InfoJobs and OpenAI keys |
 
 JobPilot searches when you open it, if the last search is more than 12 hours old. **Settings > Daily search** adds a
@@ -92,6 +92,11 @@ The same job and profile always give the same number. What the ad does not say i
 *confidence* and moves the job down the list, but does not rule it out. Only something the ad states can do that.
 
 The rules read ads in English and Spanish and they do make mistakes. Read the ad before you decide.
+
+A skill used at work counts in full, one from your own projects 70% and one you have studied 40%. A skill that you do not list counts
+as a gap, so keep the list complete.
+
+![The skills in Profile, by level, with suggestions from the jobs found](docs/images/profile.png)
 
 ## Your data
 

@@ -145,6 +145,25 @@ fieldset{border:1px solid var(--line);border-radius:10px;background:var(--card);
 .inline{display:flex;flex-wrap:wrap;gap:12px;align-items:end}
 .inline label{display:grid;gap:4px}
 input.years{width:80px}
+.level{display:grid;grid-template-columns:170px 1fr;gap:6px 14px;padding:10px 0;border-bottom:1px solid var(--line)}
+.level b{display:block;font-size:13px}
+.pills{display:flex;flex-wrap:wrap;gap:6px;align-content:center}
+.pill{display:inline-flex;border:1px solid var(--line);border-radius:99px;background:var(--card);overflow:hidden}
+.pill:hover,.pill:focus-within{border-color:var(--accent)}
+.pill button{border:0;border-radius:0;background:none;padding:3px 4px 3px 11px;font-size:13px}
+.pill button+button{padding:3px 9px 3px 5px;color:var(--muted)}
+.pill button+button:hover{color:var(--bad)}
+.pill button:focus-visible{outline-offset:-2px;border-radius:99px}
+.pill small{color:var(--muted)}
+.pill.idea{border-style:dashed}
+.adder{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:4px}
+.adder input[type=text]{flex:1 1 220px}
+.section{max-width:900px;margin:0 0 16px;padding:18px 20px}
+.skills h3{margin:18px 0 0}.inline+.skills{margin-top:18px}dialog .checks{margin-bottom:16px}
+.section>h2{margin:0 0 4px;font-size:16px}
+.foot.wide{position:sticky;bottom:-22px;z-index:1;display:flex;gap:14px;align-items:center;max-width:900px;padding:12px 0 22px;background:var(--bg)}
+dialog.big{max-width:560px;width:92vw}
+dialog h3{margin:0 0 6px;font-size:16px}
 details{margin:12px 0}summary{cursor:pointer;color:var(--accent)}
 .sk{display:block;height:12px;margin:9px 0;border-radius:5px;background:var(--line);animation:pulse 1.3s ease-in-out infinite}
 .sk.big{height:22px}
@@ -216,6 +235,11 @@ const ask = (question, yes) => new Promise(done => {
     el("form", {method: "dialog"}, el("button", {value: "no"}, "Cancel"), el("button", {value: "yes", class: "primary"}, yes)));
   document.body.append(box); box.showModal();
 });
+// A dialog with its own content. `build` gets the function that closes it.
+function sheet(build) {
+  const box = el("dialog", {class: "big", onclose: () => box.remove()});
+  box.append(...build(() => box.close()).filter(Boolean)); document.body.append(box); box.showModal();
+}
 // Forms with changes that are not saved yet. Leaving the page asks first.
 const unsaved = new Set();
 const watch = form => { form.oninput = () => unsaved.add(form); return form; };
@@ -250,6 +274,10 @@ const link = url => /^https?:\/\//i.test(url) ? el("a", {class: "button", href: 
 const MODES = {FULLY_REMOTE: "Fully remote", HYBRID: "Hybrid", ONSITE: "On site"};
 const CONTRACTS = {PERMANENT: "Permanent", FIXED_TERM: "Fixed term", CONTRACTOR: "Freelance / contractor"};
 const LEVELS = {PROFESSIONAL: "Used at work", PERSONAL: "Own projects", STUDIED: "Studied", UNVERIFIED: "Not used"};
+const COUNTS = {PROFESSIONAL: "Counts in full", PERSONAL: "Counts 70%", STUDIED: "Counts 40%"};
+const MEANING = {"OOP": "Object-oriented programming: code organised in classes and objects", "ETL": "Extract, transform, load: moving data from one system to another", "LLM": "Large language models, such as GPT, Claude or Gemini",
+  "RAG": "Retrieval-augmented generation: a language model that answers from your own documents", "OCR": "Reading text from images and scans", "CI/CD": "Testing and publishing code automatically", "REST APIs": "How programs exchange data over the web", "dbt": "Tool to transform data inside a warehouse",
+  "GCP": "Google Cloud", "RKE2": "Rancher's version of Kubernetes", "Microservices": "One system made of many small programs", "PySpark": "Python for very large data sets"};
 const BOARDS = {HIMALAYAS: ["Himalayas", "https://himalayas.app"], JOBICY: ["Jobicy", "https://jobicy.com"], INFOJOBS: ["InfoJobs", "https://www.infojobs.net"]};
 const words = text => [...new Set(text.split(",").map(w => w.trim()).filter(Boolean))];
 
@@ -529,40 +557,81 @@ const ticked = box => [...box.querySelectorAll("input[type=checkbox]:checked")].
 const number = (value, step, attrs = {}) => el("input", {type: "number", min: 0, step, value, required: true, ...attrs});
 const textarea = (value, rows, placeholder) => { const box = el("textarea", {rows, placeholder}); box.value = value || ""; return box; };
 
-let skillRows = 0;
-function skillTable(skills, known) {
-  const body = el("tbody", {});
-  const row = (skill = {skill: "", proficiency: "PROFESSIONAL", evidence: ""}) => {
-    const group = "level" + ++skillRows;
-    const level = el("div", {class: "segments", role: "radiogroup", "aria-label": "Level"}, Object.entries(LEVELS).map(([v, t]) => el("label", {}, el("input", {type: "radio", name: group, value: v, checked: v === skill.proficiency}), t)));
-    const line = el("tr", {}, el("td", {}, el("input", {value: skill.skill, list: "known-skills", "aria-label": "Skill"})), el("td", {}, level),
-      el("td", {}, el("input", {value: skill.evidence, size: 22, placeholder: "Where (optional)", "aria-label": "Where"})), el("td", {}, el("button", {type: "button", class: "plain", onclick: () => { body.dispatchEvent(new Event("input", {bubbles: true})); line.remove(); }}, "Remove")));
-    return line;
-  };
-  body.append(...skills.map(row));
-  const names = () => [...body.rows].map(line => line.querySelector("input").value.trim().toLowerCase());
-  return {
-    add: (name, proficiency) => { if (!names().includes(name.toLowerCase())) body.append(row({skill: name, proficiency, evidence: ""})); },
-    value: () => [...body.rows].map(line => { const [name, where] = line.querySelectorAll("input:not([type=radio])"); return {skill: name.value.trim(), proficiency: line.querySelector(":checked").value, evidence: where.value}; }).filter(k => k.skill),
-    node: el("div", {}, el("datalist", {id: "known-skills"}, known.map(name => el("option", {value: name}))),
-      el("table", {}, el("thead", {}, el("tr", {}, ["Skill", "Level", "Where", ""].map(h => el("th", {}, h)))), body),
-      el("p", {}, el("button", {type: "button", onclick: () => { const line = row(); body.append(line); line.querySelector("input").focus(); }}, "Add a skill"))),
-  };
+let groups = 0;
+function levels(value, change) {
+  const name = "level" + ++groups;
+  return el("div", {class: "segments", role: "radiogroup", "aria-label": "Level"}, Object.keys(COUNTS).map(key => el("label", {title: COUNTS[key]}, el("input", {type: "radio", name, value: key, checked: key === value, onchange: () => change(key)}), LEVELS[key])));
+}
+// The user's skills as pills, one row for each level. `ideas()` gives skills worth suggesting, as [{skill, jobs}].
+function skillEditor(skills, catalog, ideas, roles) {
+  const own = new Map(), id = text => text.trim().toLowerCase();
+  const known = new Map(catalog.skills.map(name => [id(name), name]));
+  const right = text => { const plain = id(text).normalize("NFD").replace(/[\u0300-\u036f]/g, ""); return known.get(id(text)) || catalog.also[plain] || text.trim(); };
+  let level = "PROFESSIONAL", all = false;
+  const keep = (name, proficiency, evidence = "") => own.set(id(name), {skill: name, proficiency, evidence});
+  skills.forEach(s => keep(s.skill, s.proficiency, s.evidence));
+  const rows = el("div", {}), suggested = el("div", {});
+  const node = el("div", {class: "skills"});
+  const touch = () => { draw(); node.dispatchEvent(new Event("input", {bubbles: true})); };
+  const has = name => own.has(id(name)) && own.get(id(name)).proficiency !== "UNVERIFIED";
+  const box = el("input", {type: "text", list: "known-skills", placeholder: "Type a skill, or several with commas", "aria-label": "Add a skill", onkeydown: e => { if (e.key === "Enter") { e.preventDefault(); typed(); } }});
+  function typed() {
+    const names = words(box.value).map(right), fresh = names.filter(name => !has(name)); box.value = "";
+    if (!names.length) return;
+    fresh.forEach(name => keep(name.slice(0, 80), level)); touch();
+    say(fresh.length ? `Added ${fresh.join(", ")} as ${LEVELS[level].toLowerCase()}.` : `${names.join(", ")}: already in your list.`);
+  }
+  const edit = skill => sheet(close => [el("h3", {}, skill.skill), MEANING[skill.skill] && el("p", {class: "muted"}, MEANING[skill.skill]),
+    el("p", {}, levels(skill.proficiency, key => { skill.proficiency = key; touch(); })),
+    el("label", {}, "Private note, not used in the score or the letters", el("input", {value: skill.evidence, style: "width:100%", onchange: e => { skill.evidence = e.target.value; touch(); }})),
+    el("div", {class: "inline", style: "margin-top:18px"}, el("button", {type: "button", onclick: () => { own.delete(id(skill.skill)); touch(); close(); }}, "Remove"), el("button", {type: "button", class: "primary end", onclick: close}, "Done"))]);
+  function draw() {
+    const active = document.activeElement, spot = suggested.contains(active) ? [...suggested.querySelectorAll(".idea button:first-child")].indexOf(active) : -1;
+    rows.replaceChildren(...Object.keys(COUNTS).map(key => { const mine = [...own.values()].filter(s => s.proficiency === key);
+      return el("div", {class: "level", "data-level": key}, el("div", {}, el("b", {}, `${LEVELS[key]} (${mine.length})`), el("span", {class: "muted"}, COUNTS[key])),
+        el("div", {class: "pills"}, mine.length ? mine.map(s => el("span", {class: "pill"}, el("button", {type: "button", title: (MEANING[s.skill] ? MEANING[s.skill] + ". " : "") + "Press to change the level", onclick: () => edit(s)}, s.skill),
+          el("button", {type: "button", "aria-label": "Remove " + s.skill, onclick: () => { own.delete(id(s.skill)); touch(); }}, "×"))) : el("span", {class: "muted"}, "None yet"))); }));
+    const open = ideas().filter(i => !own.has(id(i.skill))), hidden = [...own.values()].filter(s => s.proficiency === "UNVERIFIED"), shown = all ? open : open.slice(0, 16);
+    suggested.replaceChildren(...(open.length || hidden.length ? [el("h3", {}, "Do you also have these?"),
+      el("p", {class: "muted"}, open.some(i => i.jobs) ? "The jobs found for you ask for them, and today they count as gaps. The number is how many jobs. Press one to add it with the level chosen above, or × if you do not have it." : "Common in the roles you chose. Press the ones you have, or × to hide one."),
+      el("div", {class: "pills"}, shown.map(i => el("span", {class: "pill idea"}, el("button", {type: "button", title: MEANING[i.skill], onclick: () => { keep(i.skill, level); touch(); }}, "+ " + i.skill, i.jobs && el("small", {}, " " + i.jobs)),
+        el("button", {type: "button", "aria-label": "I do not have " + i.skill, onclick: () => { keep(i.skill, "UNVERIFIED"); touch(); }}, "×"))),
+        open.length > shown.length && el("button", {type: "button", class: "plain", onclick: () => { all = true; draw(); }}, `Show ${open.length - shown.length} more`),
+        hidden.length > 0 && el("button", {type: "button", class: "plain", onclick: () => { hidden.forEach(s => own.delete(id(s.skill))); touch(); }}, `Bring back ${hidden.length} hidden`))] : []));
+    if (spot >= 0) (suggested.querySelectorAll(".idea button:first-child")[spot] || box).focus();
+  }
+  const file = el("input", {type: "file", accept: ".pdf,.docx,.txt", hidden: true, onchange: guard(async () => {
+    const chosen = file.files[0]; file.value = ""; if (!chosen) return;
+    say("Reading your CV…", {stay: true});
+    const response = await fetch("/api/v1/skills/from-cv?roles=" + roles().join(), {method: "POST", headers: {"X-JobPilot-Token": TOKEN}, body: chosen}), found = await response.json();
+    if (!response.ok) throw new Error(found.detail);
+    hush();
+    const fresh = found.filter(name => !has(name));
+    if (!fresh.length) return say(found.length ? `Your list already has the ${found.length} skills named in that CV.` : "No known skills were found in that CV.");
+    let as = "PROFESSIONAL"; const ticks = el("div", {class: "checks"}, options(Object.fromEntries(fresh.map(name => [name, name])), fresh));
+    sheet(close => [el("h3", {}, `${fresh.length} skill${fresh.length > 1 ? "s" : ""} in your CV that ${fresh.length > 1 ? "are" : "is"} not in your list`), el("p", {class: "muted"}, "Turn off the ones that are not right. You can change the level of each one later."), ticks,
+      el("p", {}, "Add them as ", levels(as, key => as = key)),
+      el("div", {class: "inline", style: "margin-top:18px"}, el("button", {type: "button", onclick: close}, "Cancel"), el("button", {type: "button", class: "primary end", onclick: () => { const names = ticked(ticks); names.forEach(name => keep(name, as)); if (names.length) { touch(); say(`Added ${names.length}.`); } close(); }}, "Add them"))]);
+  })});
+  node.append(el("datalist", {id: "known-skills"}, catalog.skills.map(name => el("option", {value: name}))),
+    el("div", {class: "adder"}, box, levels(level, key => level = key), el("button", {type: "button", onclick: typed}, "Add"), el("button", {type: "button", onclick: () => file.click()}, "Read from my CV"), file), rows, suggested);
+  draw();
+  return {node, draw, value: () => { if (box.value.trim()) typed(); return [...own.values()].map(({skill, proficiency, evidence}) => ({skill, proficiency, evidence})); }};
 }
 
-function preferenceFields(p, languages) {
+function preferenceFields(p, languages, low, target) {
   const modes = el("div", {class: "checks"}, options(MODES, p.work_modes)), contracts = el("div", {class: "checks"}, options(CONTRACTS, p.contracts));
   const spoken = el("div", {class: "checks"}, options(Object.fromEntries(languages.map(l => [l, l])), p.languages));
   const places = el("input", {value: p.places.join(", "), size: 50, placeholder: "Valencia, Madrid"});
   const currency = el("select", {}, ["EUR", "USD", "GBP"].map(c => el("option", {selected: c === p.currency}, c)));
   const salaryOff = el("input", {type: "checkbox", id: "ignore-salary", checked: p.ignore_salary});
   return {
-    node: el("div", {}, el("h3", {}, "Ways of working you accept"), modes,
+    node: el("div", {}, el("h3", {}, "Salary, gross a year"), el("div", {class: "inline"}, el("label", {}, "Minimum you accept", low), el("label", {}, "What you would like", target), el("label", {}, "Currency", currency)),
+      el("p", {}, el("label", {}, salaryOff, " Do not count the salary in the score")),
+      el("p", {class: "muted"}, "Jobs that say they pay less than your minimum are ruled out. Jobs that do not state a salary never lose points for it."),
+      el("h3", {}, "Ways of working you accept"), modes,
       el("p", {class: "muted"}, "Cities for hybrid or on-site jobs, separated by commas. Empty means any city in Spain."), places,
-      el("h3", {}, "Contracts you accept"), contracts, el("h3", {}, "Languages you can work in"), spoken,
-      el("h3", {}, "Salary"), el("label", {}, salaryOff, " Do not count the salary in the score"),
-      el("p", {class: "muted"}, "Jobs that do not state a salary never lose points for it. With this on, a stated salary does not count either. Jobs that say they pay less than your minimum are still ruled out."),
-      el("label", {}, "Currency of your salary ", currency), el("p", {class: "muted"}, "Pay in another currency is shown but not compared.")),
+      el("h3", {}, "Contracts you accept"), contracts, el("h3", {}, "Languages you can work in"), spoken),
     value: () => {
       const value = {work_modes: ticked(modes), contracts: ticked(contracts), languages: ticked(spoken), places: words(places.value), currency: currency.value, ignore_salary: salaryOff.checked};
       if (!value.work_modes.length || !value.contracts.length) throw new Error("Choose at least one way of working and one contract type.");
@@ -602,13 +671,15 @@ function customRole(done) {
 async function setupView(slot) {
   const catalog = await api("/api/v1/roles");
   const page = el("div", {class: "setup"}), chosen = new Map();
-  const skills = skillTable([], catalog.skills), years = el("div", {class: "inline"});
-  const prefs = preferenceFields({work_modes: ["FULLY_REMOTE"], contracts: ["PERMANENT"], places: [], languages: ["Spanish", "English"], currency: "EUR"}, catalog.languages);
-  const letter = letterFields({full_name: "", letters: {}}, []);
+  const common = () => [...new Set([...chosen.keys()].flatMap(key => catalog.roles.find(r => r.key === key).skills))].map(skill => ({skill}));
+  const skills = skillEditor([], catalog, common, () => [...chosen.keys()]), years = el("div", {class: "inline"});
   const low = number("", 500, {placeholder: "28000"}), target = number("", 500, {placeholder: "32000"});
+  const prefs = preferenceFields({work_modes: ["FULLY_REMOTE"], contracts: ["PERMANENT"], places: [], languages: ["Spanish", "English"], currency: "EUR"}, catalog.languages, low, target);
+  const letter = letterFields({full_name: "", letters: {}}, []);
   const list = el("div", {});
   const pick = (role, on) => {
-    if (on) { chosen.set(role.key, number(1, 0.5, {class: "years"})); role.skills.forEach(name => skills.add(name, "UNVERIFIED")); } else chosen.delete(role.key);
+    if (on) chosen.set(role.key, number(1, 0.5, {class: "years"})); else chosen.delete(role.key);
+    skills.draw();
     years.replaceChildren(...[...chosen].map(([key, input]) => el("label", {}, "Years as " + catalog.roles.find(r => r.key === key).name, input)));
   };
   const draw = () => {
@@ -623,10 +694,10 @@ async function setupView(slot) {
     {name: "Roles", title: "What are you looking for?", tip: "Choose every role you would apply for. Each job is scored against all of them. You can change this later in Profile.",
       node: el("div", {}, list, customRole(async role => { catalog.roles.push(role); draw(); list.querySelector(`input[value="${role.key}"]`).click(); })),
       check: () => chosen.size || fail("Choose at least one role.")},
-    {name: "Experience", title: "What can you do?", tip: "Be honest here. Scores and letters only claim what you mark as Used at work. Skills left as Not used are shown to you as gaps.",
-      node: el("div", {}, years, skills.node), check: () => skills.value().some(s => s.proficiency !== "UNVERIFIED") || fail("Mark at least one skill that you have.")},
+    {name: "Experience", title: "What can you do?", tip: "The quickest way is to read them from your CV. Letters only mention what you have used at work, and skills you do not list are shown as gaps.",
+      node: el("div", {}, years, skills.node), check: () => skills.value().some(s => s.proficiency !== "UNVERIFIED") || fail("Add at least one skill.")},
     {name: "Conditions", title: "What do you accept?", tip: "A job is ruled out only when its ad says something you do not accept. If the ad does not say it, you will see a warning instead.",
-      node: el("div", {}, el("h3", {}, "Salary, gross a year"), el("div", {class: "inline"}, el("label", {}, "Minimum you accept", low), el("label", {}, "What you would like", target)), prefs.node),
+      node: prefs.node,
       check: () => { prefs.value(); if (!(+low.value > 0)) fail("Write the minimum salary you accept."); }},
     {name: "Cover letter", title: "How do you introduce yourself?", tip: "Optional. JobPilot joins the job, your matching skills and this text. You can leave it empty and write it later in Profile.", node: letter.node, check: () => {}},
     {name: "Ready", title: "Ready to search", tip: "These answers stay on this computer.", node: el("div", {}), check: () => {}},
@@ -657,46 +728,44 @@ async function setupView(slot) {
 }
 
 async function profileView(slot) {
-  const [profiles, catalog, saved] = await Promise.all([api("/api/v1/profiles"), api("/api/v1/roles"), api("/api/v1/preferences")]);
-  const page = el("div", {class: "page"});
-  const busy = work => guard(async e => { e.preventDefault(); const form = e.target; say("Saving and scoring all jobs again…", {stay: true}); await work(e); unsaved.delete(form); });
-  let current = profiles.find(p => String(p.id) === filters.editing) || profiles[0];
+  const [profiles, catalog, saved, wanted] = await Promise.all([api("/api/v1/profiles"), api("/api/v1/roles"), api("/api/v1/preferences"), api("/api/v1/skills/wanted")]);
+  // Skills and salary are the same for every role; only the years change. The best level wins if they were different.
+  const order = Object.keys(LEVELS), joined = new Map();
+  for (const s of profiles.flatMap(p => p.skills)) { const before = joined.get(s.skill.toLowerCase()); if (!before || order.indexOf(s.proficiency) < order.indexOf(before.proficiency)) joined.set(s.skill.toLowerCase(), s); }
+  const usual = profiles.flatMap(p => catalog.roles.find(r => r.key === p.category)?.skills || []).map(skill => ({skill}));
+  const ideas = [...new Map([...usual, ...wanted.filter(w => w.jobs > 1)].map(i => [i.skill, i])).values()].sort((a, b) => (b.jobs || 0) - (a.jobs || 0));
+  const skills = skillEditor([...joined.values()], catalog, () => ideas, () => profiles.map(p => p.category));
+  const low = number(profiles[0].target_salary_min, 500), target = number(profiles[0].target_salary_max, 500);
+  const prefs = preferenceFields(saved, catalog.languages, low, target), letter = letterFields(saved, profiles);
+  const years = new Map(profiles.map(p => [p, number(p.years_experience, 0.5, {class: "years", "aria-label": "Years as " + p.name})]));
 
-  const role = el("div", {});
-  function show() {
-    const years = number(current.years_experience, 0.5), low = number(current.target_salary_min, 500), high = number(current.target_salary_max, 500);
-    const skills = skillTable(current.skills, catalog.skills), everywhere = el("input", {type: "checkbox", checked: true});
-    role.replaceChildren(
-      el("p", {}, el("select", {"aria-label": "Role", onchange: async e => { const wanted = e.target.value;
-          if (unsaved.has(role.querySelector("form")) && !(await ask("The changes to this role are not saved.", "Change role without saving"))) { e.target.value = String(current.id); return; }
-          unsaved.delete(role.querySelector("form")); filters.editing = wanted; current = profiles.find(p => String(p.id) === wanted); show(); }},
-        profiles.map(p => el("option", {value: p.id, selected: p === current}, p.name))), " ",
-        profiles.length > 1 && el("button", {type: "button", onclick: guard(async () => { if (!(await ask(`Stop looking for ${current.name}? Your applications stay.`, "Remove role")) || !(await mayLeave())) return;
-          await api("/api/v1/profiles/" + current.id, "DELETE"); filters.editing = filters.profile = ""; await render(); say("Removed."); })}, "Remove this role")),
-      watch(el("form", {onsubmit: busy(async () => {
-          const mine = {years_experience: +years.value, target_salary_min: +low.value, target_salary_max: +high.value, skills: skills.value()};
-          const chosen = everywhere.checked ? profiles : [current];  // scoring is slow, so only the last one does it
-          for (const p of chosen) Object.assign(p, await api(`/api/v1/profiles/${p.id}?score=${p === chosen.at(-1)}`, "PUT", {...mine, years_experience: p === current ? mine.years_experience : p.years_experience}));
-          say("Saved. All jobs were scored again."); })},
-        el("div", {class: "settings"}, el("label", {}, "Years of experience in this role", years), el("label", {}, "Minimum salary, gross a year", low), el("label", {}, "Target salary, gross a year", high)),
-        skills.node, profiles.length > 1 && el("p", {}, el("label", {}, everywhere, " Use these skills and salaries for all my roles (years stay separate)")),
-        el("button", {class: "primary"}, "Save and score again"))));
+  async function store() {
+    if (!form.reportValidity()) return false;
+    say("Saving and scoring all jobs again…", {stay: true});
+    const both = {...prefs.value(), ...letter.value()}, same = {target_salary_min: +low.value, target_salary_max: Math.max(+low.value, +target.value), skills: skills.value()};
+    for (const [p, box] of years) await api(`/api/v1/profiles/${p.id}?score=false`, "PUT", {...same, years_experience: +box.value});
+    await api("/api/v1/preferences", "PUT", both);  // this one scores the jobs again, once for everything
+    unsaved.delete(form); state.textContent = "";
+    return same;
   }
-  show();
-
+  const start = async key => { const same = await store(); if (!same) return;
+    await api("/api/v1/profiles", "POST", {...same, category: key, years_experience: 0}); await render(); say("Added. Set its years, then press Search now to look for it."); };
+  const drop = p => guard(async () => { if (!(await ask(`Stop looking for ${p.name}? Your applications stay.`, "Remove role")) || !(await store())) return;
+    await api("/api/v1/profiles/" + p.id, "DELETE"); filters.profile = ""; await render(); say("Removed."); });
   const taken = new Set(profiles.map(p => p.category)), other = el("select", {"aria-label": "New role"}, catalog.roles.filter(r => !taken.has(r.key)).map(r => el("option", {value: r.key}, r.name)));
-  const start = async key => { if (!(await mayLeave())) return hush(); const added = await api("/api/v1/profiles", "POST", {category: key, years_experience: 0, target_salary_min: current.target_salary_min, target_salary_max: current.target_salary_max, skills: current.skills});
-    filters.editing = String(added.id); await render(); say("Added. Set its years and skills, then press Search now to look for it."); };
-  const prefs = preferenceFields(saved, catalog.languages), letter = letterFields(saved, profiles);
-  const save = busy(async () => { await api("/api/v1/preferences", "PUT", {...prefs.value(), ...letter.value()}); unsaved.delete(accept); unsaved.delete(texts); say("Saved. All jobs were scored again."); });
-  const accept = watch(el("form", {onsubmit: save}, prefs.node, el("p", {}, el("button", {class: "primary"}, "Save"))));
-  const texts = watch(el("form", {class: "settings", onsubmit: save}, letter.node, el("div", {}, el("button", {class: "primary"}, "Save"))));
-  slot.replaceChildren(page);
-  page.replaceChildren(el("h2", {}, "Your roles"), el("p", {class: "muted"}, "Jobs are scored against these. Jobs that say they pay less than your minimum are ruled out."),
-    el("div", {}, catalog.problems.length > 0 && el("div", {class: "card bad"}, "Role files that could not be read: " + catalog.problems.join("; "))), role,
-    el("h2", {}, "Add a role"), el("p", {}, other, " ", el("button", {type: "button", onclick: busy(() => start(other.value))}, "Add")), customRole(added => start(added.key)),
-    el("h2", {}, "What you accept"), accept,
-    el("h2", {}, "Cover letter"), el("p", {class: "muted"}, "The draft joins the job, the skills you have used at work and these texts. Nothing else is added."), texts);
+  const section = (title, tip, ...content) => el("section", {class: "card section"}, el("h2", {}, title), el("p", {class: "muted"}, tip), content);
+  const state = el("span", {class: "muted", role: "status"});
+  const form = el("form", {onsubmit: guard(async e => { e.preventDefault(); if (await store()) say("Saved. All jobs were scored again."); })},
+    catalog.problems.length > 0 && el("div", {class: "card bad"}, "Role files that could not be read: " + catalog.problems.join("; ")),
+    section("Your roles", "Every job is scored for each of these. The years are compared with the years the ad asks for.",
+      el("table", {}, profiles.map(p => el("tr", {}, el("td", {}, p.name), el("td", {}, years.get(p), " years"), el("td", {}, profiles.length > 1 && el("button", {type: "button", class: "plain", onclick: drop(p)}, "Remove"))))),
+      el("p", {}, other, " ", el("button", {type: "button", onclick: guard(() => start(other.value))}, "Add this role"))),
+    section("Your skills", "Worth 30 of the 100 points, for all your roles. Press a skill to change its level.", skills.node),
+    section("What you accept", "Jobs that say something different are ruled out.", prefs.node),
+    section("Cover letter", "The draft joins the job, the skills you have used at work and these texts. Nothing else is added.", letter.node),
+    el("div", {class: "foot wide"}, el("button", {class: "primary"}, "Save changes"), state));
+  form.oninput = () => { unsaved.add(form); state.textContent = "You have changes that are not saved."; };
+  slot.replaceChildren(el("div", {class: "page"}, form, el("div", {class: "narrow"}, customRole(added => start(added.key)))));
 }
 
 async function settingsView(slot) {

@@ -1,3 +1,6 @@
+import io
+import zipfile
+
 import pytest
 from fastapi.testclient import TestClient
 
@@ -171,3 +174,41 @@ def test_from_collection_to_application(db, desktop):
     client.patch(f"/api/v1/jobs/{job_id}", json={"dismissed": True}, headers=headers)
     assert client.get("/api/v1/matches", headers=headers).json() == []
     assert db.query(Job).count() == 1 and db.query(JobMatch).count() >= 1
+
+
+CV = "Marketing specialist. SEO, Google Ads and postgres. Used Python for reports. " * 3
+
+
+def word_file(text):
+    with zipfile.ZipFile(file := io.BytesIO(), "w") as archive:
+        archive.writestr("word/document.xml", f"<w:p><w:t>{text}</w:t></w:p><w:p><w:t>SEM</w:t></w:p>")
+    return file.getvalue()
+
+
+def test_skills_are_read_from_a_cv(new_user):
+    url = "/api/v1/skills/from-cv"
+    everything = new_user.post(url, content=CV.encode()).json()
+    assert {"SEO", "Google Ads", "PostgreSQL", "Python"} <= set(everything)
+    for_marketing = new_user.post(url + "?roles=MARKETING", content=word_file(CV)).json()
+    assert {"SEO", "SEM", "Google Ads"} <= set(for_marketing) and "Python" not in for_marketing
+
+
+@pytest.mark.parametrize("data", [b"", b"too short", b"%PDF-1.7 broken", b"PK broken", b"\0\1\2" * 200])
+def test_a_cv_that_cannot_be_read_is_explained(new_user, data):
+    answer = new_user.post("/api/v1/skills/from-cv", content=data)
+    assert answer.status_code == 422 and len(answer.json()["detail"]) > 10
+
+
+def test_wanted_skills_come_from_the_jobs_found(new_user):
+    assert new_user.get("/api/v1/skills/wanted").json() == []
+    new_user.post("/api/v1/setup", json=SETUP)
+    job = {"company": "Acme", "location": "Remote - Spain", "title": "Marketing Specialist"}
+    for company in ("Acme", "Beta"):
+        text = "Fully remote in Spain. Requirements:\nSEO\nGoogle Ads and a permanent contract"
+        new_user.post("/local/jobs", json=job | {"company": company, "description": text})
+    wanted = new_user.get("/api/v1/skills/wanted").json()
+    assert {"skill": "Google Ads", "jobs": 2} in wanted
+
+
+def test_other_ways_to_write_a_skill_are_listed(new_user):
+    assert new_user.get("/api/v1/roles").json()["also"]["postgres"] == "PostgreSQL"

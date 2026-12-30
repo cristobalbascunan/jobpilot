@@ -59,7 +59,8 @@ Everything is in `%LOCALAPPDATA%\JobPilot`. Paste that into the address bar of F
 | Errors, to find out what went wrong | `jobpilot.log` |
 | InfoJobs and OpenAI keys | Windows Credential Manager, not in that folder |
 
-Your CVs stay where they are. JobPilot only looks at the names of the files in the folder you choose, to suggest one.
+Your CVs stay where they are. JobPilot looks at the names of the files in the folder you choose, to suggest one. If you use **Read from my
+CV** in Profile, that file is read on your computer to find skills, and it is not stored or sent.
 
 ## What leaves your computer
 
