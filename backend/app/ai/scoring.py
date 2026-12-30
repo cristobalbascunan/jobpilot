@@ -6,6 +6,7 @@ from app.ai.filters import apply_filters, place_fits
 from app.catalog import get_catalog
 from app.enums import FilterOutcome, Proficiency, RemoteType, SpainEligibility
 
+VERSION = "2"  # change it when the rules below change, so that stored jobs are scored again
 WEIGHTS = {"skills": 30, "experience": 25, "responsibilities": 15, "remote": 15, "salary": 10, "language": 5}
 PROFICIENCY = {
     Proficiency.PROFESSIONAL: 1.0,
@@ -88,7 +89,7 @@ def score_job(job, profile, preferences) -> Result:
     responsibilities = job.extraction.get("category_strength", {}).get(profile.category, 0.2)
 
     comparable = job.salary_disclosed and job.currency == preferences.currency
-    if comparable:
+    if comparable and not preferences.ignore_salary:
         top = job.salary_max or job.salary_min
         bottom = job.salary_min or job.salary_max
         salary = (
@@ -97,7 +98,7 @@ def score_job(job, profile, preferences) -> Result:
             else (1.0 if bottom >= profile.target_salary_min else 0.8)
         )
     else:
-        salary = 0.5
+        salary = None  # not counted: most ads leave it out, which says nothing about the job
 
     other_languages = [
         name for name in job.extraction.get("languages_required", []) if name not in preferences.languages
@@ -112,10 +113,13 @@ def score_job(job, profile, preferences) -> Result:
         "salary": salary,
         "language": language,
     }
-    score = round(sum(WEIGHTS[name] * value for name, value in parts.items()), 1)
+    # What is not counted leaves its points to the other parts, so the best score is always 100.
+    share = 100 / sum(WEIGHTS[name] for name, value in parts.items() if value is not None)
+    weights = {name: 0 if value is None else WEIGHTS[name] * share for name, value in parts.items()}
+    score = round(sum(weights[name] * (value or 0) for name, value in parts.items()), 1)
 
     confidence = 1.0
-    if not comparable:
+    if not comparable and not preferences.ignore_salary:
         confidence -= 0.2
     if job.spain_eligibility != SpainEligibility.CONFIRMED:
         confidence -= 0.25
@@ -142,9 +146,9 @@ def score_job(job, profile, preferences) -> Result:
         outcome=outcome,
         breakdown={
             name: {
-                "weight": WEIGHTS[name],
-                "value": round(value, 2),
-                "points": round(WEIGHTS[name] * value, 1),
+                "weight": round(weights[name], 1),
+                "value": round(value or 0, 2),
+                "points": round(weights[name] * (value or 0), 1),
             }
             for name, value in parts.items()
         },

@@ -83,8 +83,10 @@ accepted, they said no, they never answered or you decided not to go on.
 | Experience | 25 | Your years in the role against the years it asks for |
 | Responsibilities | 15 | Does the title name your role, or only something close |
 | Remote | 15 | Can you do it from Spain, in a way and place you accept |
-| Salary | 10 | Against your minimum |
+| Salary | 10 | Against your minimum. Not counted if the ad does not state it |
 | Language | 5 | Does it ask for a language you do not speak |
+
+When the salary is not counted, its points are shared among the other parts. **Profile > Salary** can leave it out of every job.
 
 The same job and profile always give the same number. What the ad does not say is shown as unknown, lowers the
 *confidence* and moves the job down the list, but does not rule it out. Only something the ad states can do that.

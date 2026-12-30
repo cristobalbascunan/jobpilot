@@ -1,4 +1,4 @@
-from sqlalchemy import ForeignKey, String
+from sqlalchemy import Boolean, ForeignKey, String
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.core.database import Base, JsonType
@@ -16,6 +16,7 @@ class Preferences(Base):
     places: Mapped[list] = mapped_column(JsonType, default=list)
     languages: Mapped[list] = mapped_column(JsonType, default=lambda: ["English", "Spanish"])
     currency: Mapped[str] = mapped_column(String(3), default="EUR")
+    ignore_salary: Mapped[bool] = mapped_column(Boolean, default=False, server_default="0")
     # {"es": {"about": "...", "closing": "...", "roles": {"SOME_ROLE": "replaces about"}}, "en": {...}}
     letters: Mapped[dict] = mapped_column(JsonType, default=dict)
     # Version of the roles and skills that the stored jobs were last read with.

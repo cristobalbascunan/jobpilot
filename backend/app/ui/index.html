@@ -100,7 +100,7 @@ main{flex:1;min-height:0;display:flex}
 .fit{display:grid;grid-template-columns:auto 1fr;gap:20px;align-items:center}
 .ring{width:84px;height:84px;border-radius:50%;display:grid;place-content:center;text-align:center;font-size:24px;font-weight:700;line-height:1.1;background:radial-gradient(closest-side,var(--card) 82%,transparent 84%),conic-gradient(var(--accent) calc(var(--v)*1%),var(--line) 0)}
 .ring small{font-size:10px;font-weight:400;color:var(--muted)}
-.bar{display:grid;grid-template-columns:110px 1fr 56px;gap:8px;align-items:center;font-size:12px}
+.bar{display:grid;grid-template-columns:110px 1fr 68px;gap:8px;align-items:center;font-size:12px}
 .bar i{height:6px;border-radius:3px;background:var(--line);overflow:hidden}
 .bar i span{display:block;height:100%;background:var(--accent)}
 pre{white-space:pre-wrap;overflow-wrap:anywhere;font:inherit;margin:0}
@@ -394,7 +394,7 @@ async function jobDetail(slot, id, host) {
     best ? el("div", {},
       el("div", {class: "card fit"}, el("div", {class: "ring", style: `--v:${best.score}`}, Math.round(best.score), el("small", {}, "of 100")),
         el("div", {}, el("h3", {}, `${best.explanation.label} · ${best.profile_name}`),
-          Object.entries(best.breakdown).map(([name, part]) => el("div", {class: "bar"}, nice(name.toUpperCase()), el("i", {}, el("span", {style: `width:${part.value * 100}%`})), `${part.points}/${part.weight}`)),
+          Object.entries(best.breakdown).map(([name, part]) => el("div", {class: "bar"}, nice(name.toUpperCase()), el("i", {}, el("span", {style: `width:${part.value * 100}%`})), part.weight ? `${part.points}/${part.weight}` : el("span", {class: "muted", title: "The ad does not state it, or you chose not to count it"}, "not counted"))),
           el("div", {class: "muted", title: "Lower when the ad leaves things out, such as the salary or the way of working"}, `Confidence ${Math.round(best.confidence * 100)}%`))),
       list("Ruled out because", best.explanation.rejections), list("Check before applying", best.explanation.flags),
       el("div", {class: "two"}, list("Strengths", best.explanation.strengths), list("Gaps", best.explanation.gaps))) : el("div", {class: "card"}, "It does not look like one of your roles, so it has no score."),
@@ -555,13 +555,16 @@ function preferenceFields(p, languages) {
   const spoken = el("div", {class: "checks"}, options(Object.fromEntries(languages.map(l => [l, l])), p.languages));
   const places = el("input", {value: p.places.join(", "), size: 50, placeholder: "Valencia, Madrid"});
   const currency = el("select", {}, ["EUR", "USD", "GBP"].map(c => el("option", {selected: c === p.currency}, c)));
+  const salaryOff = el("input", {type: "checkbox", id: "ignore-salary", checked: p.ignore_salary});
   return {
     node: el("div", {}, el("h3", {}, "Ways of working you accept"), modes,
       el("p", {class: "muted"}, "Cities for hybrid or on-site jobs, separated by commas. Empty means any city in Spain."), places,
       el("h3", {}, "Contracts you accept"), contracts, el("h3", {}, "Languages you can work in"), spoken,
-      el("h3", {}, "Currency of your salary"), currency, el("p", {class: "muted"}, "Pay in another currency is shown but not compared.")),
+      el("h3", {}, "Salary"), el("label", {}, salaryOff, " Do not count the salary in the score"),
+      el("p", {class: "muted"}, "Jobs that do not state a salary never lose points for it. With this on, a stated salary does not count either. Jobs that say they pay less than your minimum are still ruled out."),
+      el("label", {}, "Currency of your salary ", currency), el("p", {class: "muted"}, "Pay in another currency is shown but not compared.")),
     value: () => {
-      const value = {work_modes: ticked(modes), contracts: ticked(contracts), languages: ticked(spoken), places: words(places.value), currency: currency.value};
+      const value = {work_modes: ticked(modes), contracts: ticked(contracts), languages: ticked(spoken), places: words(places.value), currency: currency.value, ignore_salary: salaryOff.checked};
       if (!value.work_modes.length || !value.contracts.length) throw new Error("Choose at least one way of working and one contract type.");
       return value;
     },

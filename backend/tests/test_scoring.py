@@ -32,6 +32,7 @@ PREFERENCES = SimpleNamespace(
     places=[],
     languages=["English", "Spanish"],
     currency="EUR",
+    ignore_salary=False,
 )
 
 PROFILE = SimpleNamespace(
@@ -146,3 +147,26 @@ def test_skills_of_other_professions_do_not_count_as_gaps():
     accountant = SimpleNamespace(**(vars(PROFILE) | {"category": "FINANCE"}))
     gaps = score_job(offer, accountant, PREFERENCES).explanation["gaps"]
     assert gaps == ["No verified experience with Excel"]
+
+
+HIDDEN = {"salary_disclosed": False, "salary_min": None, "salary_max": None, "currency": None}
+
+
+def test_a_hidden_salary_costs_no_points():
+    result = score_job(job(**HIDDEN), PROFILE, PREFERENCES)
+    assert result.score == 100
+    assert result.breakdown["salary"] == {"weight": 0, "value": 0, "points": 0}
+    assert sum(part["weight"] for part in result.breakdown.values()) == pytest.approx(100, abs=0.3)
+    assert "Salary is not disclosed" in result.explanation["flags"]
+
+
+def test_salary_can_be_left_out_of_the_score():
+    ignore = prefer(ignore_salary=True)
+    partly_below = job(salary_min=30000, salary_max=40000)
+    assert score_job(partly_below, PROFILE, PREFERENCES).score == 98
+    assert score_job(partly_below, PROFILE, ignore).score == 100
+    assert (
+        score_job(job(**HIDDEN), PROFILE, ignore).rank_score == score_job(job(), PROFILE, ignore).rank_score
+    )
+    too_low = job(salary_min=28000, salary_max=32000)
+    assert score_job(too_low, PROFILE, ignore).outcome is FilterOutcome.REJECT

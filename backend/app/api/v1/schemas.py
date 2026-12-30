@@ -151,6 +151,7 @@ class PreferencesIn(Out):
     places: list[Annotated[str, Field(min_length=2, max_length=80)]] = Field(default=[], max_length=20)
     languages: list[str]
     currency: Literal["EUR", "USD", "GBP"] = "EUR"
+    ignore_salary: bool = False
     letters: dict[Literal["es", "en"], LetterText] = {}
 
     @field_validator("work_modes", "contracts", "places", "languages")

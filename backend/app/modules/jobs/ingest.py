@@ -12,6 +12,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.ai import extraction, llm
+from app.ai.scoring import VERSION
 from app.catalog import get_catalog
 from app.catalog.skills import find_skills
 from app.collectors.base import RawJob
@@ -148,9 +149,9 @@ def _apply(
 
 
 def reread_stored_jobs(db: Session, context: Context | None = None) -> bool:
-    """After roles or skills changed, find them again in the stored ads. No need to download anything."""
+    """After roles, skills or scoring rules changed, read the stored ads again. Nothing is downloaded."""
     context = context or load_context(db)
-    signature = _digest(get_catalog().signature, *context.own_skills)
+    signature = _digest(VERSION, get_catalog().signature, *context.own_skills)
     if context.preferences.catalog_signature == signature:
         return False
     for job in db.scalars(select(Job).where(Job.status == JobStatus.ACTIVE)):

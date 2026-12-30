@@ -21,6 +21,7 @@ def get_preferences(db: Session) -> Preferences:
             places=[],
             languages=["English", "Spanish"],
             currency="EUR",
+            ignore_salary=False,
             letters={},
             catalog_signature="",
         )
